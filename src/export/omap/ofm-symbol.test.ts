@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { omsSymbolId } from "./oms-symbols";
+import { mapOfmLandcoverForOmap } from "./ofm-symbol";
+
+describe("mapOfmLandcoverForOmap", () => {
+  it("maps farmland to cultivated symbols (base + pattern overlay)", () => {
+    const mapped = mapOfmLandcoverForOmap(
+      [
+        {
+          type: "Feature",
+          properties: { subclass: "farmland" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 0],
+              ],
+            ],
+          },
+        },
+      ],
+      "issprom"
+    );
+    expect(mapped.map((m) => m.symbolId)).toEqual([93, 94]);
+    expect(omsSymbolId("issprom", 93)).toBe(91);
+  });
+
+  it("maps wood to forest and drops unknown subclasses", () => {
+    const mapped = mapOfmLandcoverForOmap(
+      [
+        {
+          type: "Feature",
+          properties: { class: "wood" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 0],
+              ],
+            ],
+          },
+        },
+        {
+          type: "Feature",
+          properties: { subclass: "park" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 0],
+              ],
+            ],
+          },
+        },
+      ],
+      "isom"
+    );
+    expect(mapped).toHaveLength(1);
+    expect(mapped[0]?.symbolId).toBe(85);
+  });
+
+  it("maps pitch and track to paved-area omap ids with matching OMS symbols", () => {
+    const polygon = {
+      type: "Feature" as const,
+      properties: { class: "pitch" },
+      geometry: {
+        type: "Polygon" as const,
+        coordinates: [
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 0],
+          ],
+        ],
+      },
+    };
+    expect(
+      mapOfmLandcoverForOmap(
+        [
+          {
+            ...polygon,
+            properties: { _ofmSourceLayer: "landuse", class: "pitch" },
+          },
+        ],
+        "issprom"
+      )[0]?.symbolId
+    ).toBe(105);
+    expect(omsSymbolId("issprom", 105)).toBe(103);
+    expect(
+      mapOfmLandcoverForOmap(
+        [
+          {
+            ...polygon,
+            properties: { _ofmSourceLayer: "landuse", class: "track" },
+          },
+        ],
+        "isom"
+      )[0]?.symbolId
+    ).toBe(112);
+    expect(omsSymbolId("isom", 112)).toBe(125);
+  });
+});
