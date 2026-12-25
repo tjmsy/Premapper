@@ -37,7 +37,7 @@ export async function collectRangeBasemap(
   },
   specification: MapSpecificationId = "issprom"
 ): Promise<RangeBasemapCollectResult> {
-  const bbox = extentBbox(extent, 0.05);
+  const bbox = extentBbox(extent);
   const clipToBbox: [number, number, number, number] = [
     bbox.west,
     bbox.south,
