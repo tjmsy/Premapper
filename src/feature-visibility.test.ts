@@ -133,7 +133,9 @@ describe("feature visibility catalog", () => {
     );
     expect(labels.forest).toBe("landcover class=wood");
     expect(labels.pitch).toBe("landuse class=pitch");
-    expect(labels["open-land"]).toContain("subclass=golf_course, scrub, park");
+    expect(labels["open-land"]).toContain(
+      "subclass=golf_course, scrub, shrubbery, park"
+    );
     expect(labels.park).toContain("landuse class=playground");
     expect(labels.contours).toBe("主曲線");
     for (const item of FEATURE_VISIBILITY_ITEMS) {

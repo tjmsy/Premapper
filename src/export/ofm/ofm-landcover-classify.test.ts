@@ -25,6 +25,12 @@ describe("classifyOfmLandcoverFeature", () => {
         subclass: "park",
       })
     ).toBeNull();
+    expect(
+      classifyOfmLandcoverFeature("landcover", {
+        class: "grass",
+        subclass: "shrubbery",
+      })
+    ).toBe("shrubbery");
   });
 });
 
