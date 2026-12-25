@@ -83,6 +83,40 @@ function omapLineWidthExpression(
   ];
 }
 
+/** ISSprOM / ISOM の計曲線（102）線幅 */
+const INDEX_CONTOUR_LINE_WIDTH_MM: Record<MapSpecificationId, number> = {
+  issprom: 0.3,
+  isom: 0.375,
+};
+
+function contourLineWidthExpression(
+  scale: number,
+  contourMm: number,
+  indexMm: number
+): ExpressionSpecification {
+  return [
+    "interpolate",
+    ["exponential", 2],
+    ["zoom"],
+    14,
+    [
+      "match",
+      ["get", "level"],
+      1,
+      omapLineWidthAtZoom(14, scale, indexMm),
+      omapLineWidthAtZoom(14, scale, contourMm),
+    ],
+    18,
+    [
+      "match",
+      ["get", "level"],
+      1,
+      omapLineWidthAtZoom(18, scale, indexMm),
+      omapLineWidthAtZoom(18, scale, contourMm),
+    ],
+  ];
+}
+
 const OMAP_LINE_WIDTH_MM: Record<
   MapSpecificationId,
   Partial<Record<string, number>>
@@ -148,7 +182,13 @@ function applyOmapLineAppearance(
     map.setPaintProperty(
       id,
       "line-width",
-      omapLineWidthExpression(scale, widthMm)
+      id === CONTOUR_LINE_LAYER_ID
+        ? contourLineWidthExpression(
+            scale,
+            widthMm,
+            INDEX_CONTOUR_LINE_WIDTH_MM[specification]
+          )
+        : omapLineWidthExpression(scale, widthMm)
     );
   }
   for (const [id, dimensions] of Object.entries(OMAP_LINE_DASH_MM)) {
@@ -772,15 +812,7 @@ export function contourLineLayer(): LineLayerSpecification {
     "source-layer": "contours",
     paint: {
       "line-color": ISSPROM_PREVIEW_COLOR.brown,
-      "line-width": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        15,
-        ["match", ["get", "level"], 1, 1.6, 1],
-        18,
-        ["match", ["get", "level"], 1, 2.4, 1.5],
-      ],
+      "line-width": ["match", ["get", "level"], 1, 1.7, 1],
     },
   };
 }

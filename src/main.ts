@@ -355,10 +355,7 @@ function addContourLayers(): void {
   });
   map.addLayer(contourLineLayer(), CONTOUR_INSERT_BEFORE_LAYER_ID);
   map.addLayer(formLineLayer(), CONTOUR_INSERT_BEFORE_LAYER_ID);
-  if (mapSpecification === "isom") {
-    map.setLayerZoomRange(CONTOUR_LINE_LAYER_ID, 14, 24);
-    map.setLayerZoomRange(FORM_LINE_LAYER_ID, 14, 24);
-  }
+  applyBasemapSpecification(map, mapSpecification);
 }
 
 function updateFormlineControlUi(): void {
