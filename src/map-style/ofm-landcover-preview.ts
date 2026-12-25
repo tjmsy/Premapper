@@ -4,7 +4,6 @@ import {
 } from "../export/basemap-zoom";
 import type { MapSpecificationId } from "../map-specification";
 import {
-  OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
   OFM_ORCHARD_SUBCLASSES,
   OFM_PARK_LANDCOVER_SUBCLASSES,
   OFM_PARK_LANDUSE_CLASSES,
@@ -50,14 +49,10 @@ function ofmMatchFilter(category: OfmLandcoverCategory): FilterSpecification {
   if (match.subclassIn) {
     parts.push(["in", ["get", "subclass"], ["literal", [...match.subclassIn]]]);
   }
-  if (category === "open-land") {
+  if (match.subclassNotIn) {
     parts.push([
       "!",
-      [
-        "in",
-        ["get", "subclass"],
-        ["literal", [...OFM_OPEN_LAND_EXCLUDED_SUBCLASSES]],
-      ],
+      ["in", ["get", "subclass"], ["literal", [...match.subclassNotIn]]],
     ]);
   }
   return (

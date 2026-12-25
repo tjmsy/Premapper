@@ -31,6 +31,7 @@ export type OfmLandcoverMatch = {
   classEquals?: string;
   subclassEquals?: string;
   subclassIn?: readonly string[];
+  subclassNotIn?: readonly string[];
 };
 
 /** 判定順は先に一致した規則を採用する。プレビュー・ラベル・書き出しで共用する。 */
@@ -73,19 +74,26 @@ export const OFM_LANDCOVER_MATCHES: readonly OfmLandcoverMatch[] = [
     sourceLayer: "landcover",
     subclassIn: OFM_ROUGH_OPEN_SUBCLASSES,
   },
-  { category: "open-land", sourceLayer: "landcover", classEquals: "grass" },
+  {
+    category: "open-land",
+    sourceLayer: "landcover",
+    classEquals: "grass",
+    subclassNotIn: OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
+  },
 ];
 
-const OPEN_LAND_EXCLUDED_SUBCLASSES = new Set<string>(
-  OFM_OPEN_LAND_EXCLUDED_SUBCLASSES
-);
 const PARK_LANDCOVER_SUBCLASSES = new Set<string>(
   OFM_PARK_LANDCOVER_SUBCLASSES
 );
 const PARK_LANDUSE_CLASSES = new Set<string>(OFM_PARK_LANDUSE_CLASSES);
-const SUBCLASS_SETS = new Map<OfmLandcoverCategory, Set<string>>(
+const SUBCLASS_IN_SETS = new Map<OfmLandcoverCategory, Set<string>>(
   OFM_LANDCOVER_MATCHES.flatMap((match) =>
     match.subclassIn ? [[match.category, new Set(match.subclassIn)]] : []
+  )
+);
+const SUBCLASS_NOT_IN_SETS = new Map<OfmLandcoverCategory, Set<string>>(
+  OFM_LANDCOVER_MATCHES.flatMap((match) =>
+    match.subclassNotIn ? [[match.category, new Set(match.subclassNotIn)]] : []
   )
 );
 
@@ -106,12 +114,10 @@ function matchOfmLandcover(
   if (match.subclassEquals != null && sub !== match.subclassEquals) {
     return false;
   }
-  if (match.subclassIn && !SUBCLASS_SETS.get(match.category)?.has(sub)) {
+  if (match.subclassIn && !SUBCLASS_IN_SETS.get(match.category)?.has(sub)) {
     return false;
   }
-  return !(
-    match.category === "open-land" && OPEN_LAND_EXCLUDED_SUBCLASSES.has(sub)
-  );
+  return !SUBCLASS_NOT_IN_SETS.get(match.category)?.has(sub);
 }
 
 export function ofmLandcoverMatchForCategory(
@@ -144,10 +150,8 @@ export function ofmLandcoverMatchLabel(match: OfmLandcoverMatch): string {
       )
     );
   }
-  if (match.category === "open-land") {
-    parts.push(
-      `（subclass=${OFM_OPEN_LAND_EXCLUDED_SUBCLASSES.join(", ")} を除く）`
-    );
+  if (match.subclassNotIn) {
+    parts.push(`（subclass=${match.subclassNotIn.join(", ")} を除く）`);
   }
   return parts.join("\n");
 }
