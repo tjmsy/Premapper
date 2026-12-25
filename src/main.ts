@@ -91,6 +91,12 @@ import {
   type PaperSizeId,
 } from "./export-extent";
 import { createMapToolsPanel } from "./map-tools-panel";
+import {
+  applyFeatureVisibility,
+  defaultFeatureVisibility,
+  type FeatureVisibilityId,
+  type FeatureVisibilityState,
+} from "./feature-visibility";
 import { ExportExtentOverlay } from "./export-extent-overlay";
 import {
   planeRectangularZoneByEpsg,
@@ -208,6 +214,22 @@ let mapLoaded = false;
 let mapSpecification: MapSpecificationId = "isom";
 function currentMapSpecification() {
   return MAP_SPECIFICATIONS[mapSpecification];
+}
+let featureVisibility: FeatureVisibilityState = defaultFeatureVisibility();
+
+function readFeatureVisibilityFromPanel(): FeatureVisibilityState {
+  const next = defaultFeatureVisibility();
+  for (const input of panel.featureVisibilityToggles) {
+    const id = input.dataset.featureId as FeatureVisibilityId | undefined;
+    if (!id) continue;
+    next[id] = input.checked;
+  }
+  return next;
+}
+
+function syncFeatureVisibilityPreview(): void {
+  if (!mapLoaded) return;
+  applyFeatureVisibility(map, featureVisibility, mapSpecification);
 }
 let steepnessTimer: ReturnType<typeof setTimeout> | null = null;
 type GenerationStatusKind = "normal" | "error" | "working";
@@ -363,6 +385,7 @@ function addContourLayers(): void {
   map.addLayer(indexContourLineLayer(), CONTOUR_INSERT_BEFORE_LAYER_ID);
   map.addLayer(formLineLayer(), CONTOUR_INSERT_BEFORE_LAYER_ID);
   applyBasemapSpecification(map, mapSpecification);
+  syncFeatureVisibilityPreview();
 }
 
 function updateFormlineControlUi(): void {
@@ -395,6 +418,13 @@ intervalSelect.addEventListener("change", () => {
 contourExportZoomSelect.addEventListener("change", () => {
   contourExportZoom = Number(contourExportZoomSelect.value);
 });
+
+for (const input of panel.featureVisibilityToggles) {
+  input.addEventListener("change", () => {
+    featureVisibility = readFeatureVisibilityFromPanel();
+    syncFeatureVisibilityPreview();
+  });
+}
 
 function formatSteepness(value: number): string {
   return value.toFixed(2);
@@ -451,6 +481,7 @@ map.on("load", () => {
   updatePanelAttributionUi();
   addContourLayers();
   applyBasemapSpecification(map, mapSpecification);
+  syncFeatureVisibilityPreview();
   scheduleMagneticNorthLinesUpdate();
   scheduleRoadSurfaceGeneration();
   syncExportSaveAvailability();
@@ -961,6 +992,7 @@ panel.mapSpecification.addEventListener("change", () => {
   if (mapLoaded) {
     applyBasemapSpecification(map, mapSpecification);
     applyOfmLandcoverPreviewSpecification(map, mapSpecification);
+    syncFeatureVisibilityPreview();
     scheduleRoadSurfaceGeneration();
     magneticNorthLinesViewCacheKey = "";
     scheduleMagneticNorthLinesUpdate();

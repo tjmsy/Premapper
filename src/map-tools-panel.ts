@@ -14,6 +14,10 @@ import {
   exportContourZoomLevels,
 } from "./export/contour-tiles";
 import type { MapExportFormat } from "./map-specification";
+import {
+  FEATURE_VISIBILITY_SOURCES,
+  featureVisibilityItemsForSource,
+} from "./feature-visibility";
 
 function requiredElement<T extends Element>(
   root: ParentNode,
@@ -59,6 +63,7 @@ export type MapToolsPanelElements = {
   paperSize: HTMLSelectElement;
   paperOrientationControl: HTMLLabelElement;
   paperOrientation: HTMLSelectElement;
+  featureVisibilityToggles: HTMLInputElement[];
 };
 
 export function createMapToolsPanel(): MapToolsPanelElements {
@@ -104,6 +109,26 @@ export function createMapToolsPanel(): MapToolsPanelElements {
             <span class="steepness-value" id="formline-steepness-value">0.16</span>
             <input id="formline-steepness" type="range" min="0.01" max="0.50" step="0.01" value="0.16" aria-valuemin="0.01" aria-valuemax="0.50" aria-valuenow="0.16" />
           </label>
+          <details class="feature-visibility-settings">
+            <summary>表示する地物の詳細設定</summary>
+            <div class="feature-visibility-groups">
+              ${FEATURE_VISIBILITY_SOURCES.map(
+                (source) => `
+              <fieldset class="feature-visibility-group">
+                <legend>${source.label}</legend>
+                ${featureVisibilityItemsForSource(source.id)
+                  .map(
+                    (item) => `
+                <label class="feature-visibility-toggle">
+                  <input type="checkbox" data-feature-id="${item.id}" checked />
+                  <span>${item.label}</span>
+                </label>`
+                  )
+                  .join("")}
+              </fieldset>`
+              ).join("")}
+            </div>
+          </details>
         </div>
       </details>
       <details class="settings-section" open>
@@ -340,5 +365,10 @@ export function createMapToolsPanel(): MapToolsPanelElements {
       "#export-paper-orientation-control"
     ),
     paperOrientation: requiredElement(root, "#export-paper-orientation"),
+    featureVisibilityToggles: [
+      ...root.querySelectorAll<HTMLInputElement>(
+        ".feature-visibility-toggle input[data-feature-id]"
+      ),
+    ],
   };
 }
