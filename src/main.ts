@@ -164,7 +164,7 @@ function setActiveDemCatalog(id: DemCatalogId): void {
 const map = new maplibregl.Map({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/positron",
-  center: [138.3822, 35.8782],
+  center: [139.61992, 36.74819],
   zoom: 15,
   minZoom: 5,
   maxZoom: 18,
