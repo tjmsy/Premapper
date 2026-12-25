@@ -85,6 +85,7 @@ import {
   paperSizeIds,
   rotateExtent,
   type ExportExtent,
+  type ExtentBbox,
   type LngLat,
   type PaperOrientation,
   type PaperSizeId,
@@ -452,8 +453,10 @@ map.on("load", () => {
 let roadGenerationAbort: AbortController | null = null;
 let generationTimer: ReturnType<typeof setTimeout> | null = null;
 let generationId = 0;
+let roadPreviewCoverage: ExtentBbox | null = null;
 
 function scheduleRoadSurfaceGeneration(): void {
+  roadPreviewCoverage = null;
   if (generationTimer) clearTimeout(generationTimer);
   roadGenerationAbort?.abort();
   roadGenerationAbort = null;
@@ -543,6 +546,7 @@ function generateRoadSurfaceForView(): void {
       type: "FeatureCollection",
       features: road.result.features,
     });
+    roadPreviewCoverage = clipToBbox;
     const edges = map.getSource("road-edges") as
       maplibregl.GeoJSONSource | undefined;
     const edgeData = road.result.artifacts["input-rd-edg"];
@@ -1178,7 +1182,8 @@ async function saveOmapBasemap(
         formlineSteepness,
         zoom: contourExportZoom,
       },
-      specification
+      specification,
+      roadPreviewCoverage
     );
     if (!rangeCollected.ok) {
       setGenerationStatus(rangeCollected.message, "error");

@@ -7,6 +7,7 @@ import {
   clipGeoFeatureToBbox,
   GSI_OPTIMAL_BVMAP_PMTILES,
 } from "optbv-roadpolylgon";
+import type { ExtentBbox } from "../../export-extent";
 import type { Map } from "maplibre-gl";
 import {
   runRangeBasemapWorker,
@@ -27,7 +28,10 @@ import {
 } from "../ofm/collect-ofm-landcover";
 import { OPENFREEMAP_VECTOR_SOURCE_ID } from "../ofm/landcover-constants";
 import { geometryIntersectsBbox } from "../ofm/tile-grid";
-import { collectSourceFeatures } from "../collect";
+import {
+  collectGeoJsonSourceFeatures,
+  collectSourceFeatures,
+} from "../collect";
 import { dedupeFeatures } from "../dedupe-features";
 import {
   OPTBV_BASEMAP_SOURCE_ID,
@@ -55,7 +59,8 @@ export async function collectRangeBasemap(
     formlineSteepness: number;
     zoom: number;
   },
-  specification: MapSpecificationId = "issprom"
+  specification: MapSpecificationId = "issprom",
+  roadPreviewCoverage?: ExtentBbox | null
 ): Promise<RangeBasemapCollectResult> {
   const bbox = extentBbox(extent);
   const clipToBbox: [number, number, number, number] = [
@@ -77,6 +82,13 @@ export async function collectRangeBasemap(
     map.isSourceLoaded(OPTBV_BASEMAP_SOURCE_ID);
   const ofmIsLoaded =
     extentIsVisible && map.isSourceLoaded(OPENFREEMAP_VECTOR_SOURCE_ID);
+  const roadPreviewIsLoaded =
+    MAP_SPECIFICATIONS[specification].roadSurface &&
+    roadPreviewCoverage != null &&
+    roadPreviewCoverage.west <= bbox.west &&
+    roadPreviewCoverage.south <= bbox.south &&
+    roadPreviewCoverage.east >= bbox.east &&
+    roadPreviewCoverage.north >= bbox.north;
 
   const optbvFromMap = optbvIsLoaded
     ? dedupeFeatures(
@@ -103,37 +115,53 @@ export async function collectRangeBasemap(
     : null;
 
   try {
-    const [contourTiles, optbvAndRoad, ofmAreas] = await Promise.all([
-      collectContourTilesForBbox(contourSource, bbox, contourOptions),
-      optbvFromMap || MAP_SPECIFICATIONS[specification].roadSurface
-        ? runRangeBasemapWorker(
-            optbvFromMap
-              ? undefined
-              : {
-                  bbox: fetchBoxes.bbox,
-                  clipToBbox: [...fetchBoxes.clipToBbox],
-                  pmtilesUrl: GSI_OPTIMAL_BVMAP_PMTILES,
-                  zoom: OPTBV_FETCH_ZOOM,
-                  layers: [...OPTBV_OMAP_LAYER_NAMES],
-                },
-            MAP_SPECIFICATIONS[specification].roadSurface
-              ? {
-                  bbox: fetchBoxes.bbox,
-                  clipToBbox: [...fetchBoxes.clipToBbox],
-                  pmtilesUrl: GSI_OPTIMAL_BVMAP_PMTILES,
-                  zoom: OPTBV_FETCH_ZOOM,
-                  includeArtifacts: false,
-                  includeInputEdges: true,
-                }
-              : undefined
-          )
-        : Promise.resolve<RangeBasemapWorkerResult>({ optbvFeatures: [] }),
-      ofmFromMap ??
-        fetchOfmLandcoverAndParkForBbox({
-          bbox: fetchBoxes.bbox,
-          clipToBbox: fetchBoxes.clipToBbox,
-        }),
-    ]);
+    const [contourTiles, optbvAndRoad, ofmAreas, roadPreview] =
+      await Promise.all([
+        collectContourTilesForBbox(contourSource, bbox, contourOptions),
+        optbvFromMap ||
+        (MAP_SPECIFICATIONS[specification].roadSurface && !roadPreviewIsLoaded)
+          ? runRangeBasemapWorker(
+              optbvFromMap
+                ? undefined
+                : {
+                    bbox: fetchBoxes.bbox,
+                    clipToBbox: [...fetchBoxes.clipToBbox],
+                    pmtilesUrl: GSI_OPTIMAL_BVMAP_PMTILES,
+                    zoom: OPTBV_FETCH_ZOOM,
+                    layers: [...OPTBV_OMAP_LAYER_NAMES],
+                  },
+              MAP_SPECIFICATIONS[specification].roadSurface &&
+                !roadPreviewIsLoaded
+                ? {
+                    bbox: fetchBoxes.bbox,
+                    clipToBbox: [...fetchBoxes.clipToBbox],
+                    pmtilesUrl: GSI_OPTIMAL_BVMAP_PMTILES,
+                    zoom: OPTBV_FETCH_ZOOM,
+                    includeArtifacts: false,
+                    includeInputEdges: true,
+                  }
+                : undefined
+            )
+          : Promise.resolve<RangeBasemapWorkerResult>({ optbvFeatures: [] }),
+        ofmFromMap ??
+          fetchOfmLandcoverAndParkForBbox({
+            bbox: fetchBoxes.bbox,
+            clipToBbox: fetchBoxes.clipToBbox,
+          }),
+        roadPreviewIsLoaded
+          ? Promise.all([
+              collectGeoJsonSourceFeatures(map, "paved-area"),
+              collectGeoJsonSourceFeatures(map, "road-edges"),
+            ]).then(([paved, edges]) => ({
+              paved: paved.flatMap((feature) =>
+                clipGeoFeatureToBbox(feature, clipToBbox) as Feature[]
+              ),
+              edges: edges.flatMap((feature) =>
+                clipGeoFeatureToBbox(feature, clipToBbox) as Feature[]
+              ),
+            }))
+          : Promise.resolve(null),
+      ]);
     const { road } = optbvAndRoad;
     const optbvFeatures = optbvFromMap ?? optbvAndRoad.optbvFeatures;
     const ofmLandcoverFeatures = ofmAreas.landcover;
@@ -141,8 +169,9 @@ export async function collectRangeBasemap(
 
     const { contours, indexContours, formlines } =
       splitContourTilesForOmap(contourTiles);
-    const paved = road?.features ?? [];
+    const paved = roadPreview?.paved ?? road?.features ?? [];
     const edges =
+      roadPreview?.edges ??
       (road?.artifacts["input-rd-edg"] as FeatureCollection | undefined)
         ?.features ?? [];
 
