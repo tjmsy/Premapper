@@ -6,7 +6,7 @@ export const OPTIMAL_BVMAP_ATTRIBUTION = {
   url: "https://github.com/gsi-cyberjapan/optimal_bvmap",
 } as const;
 
-/** OpenFreeMap の地図データは OpenStreetMap。背景地図・植生の出典。 */
+/** OMS に出す植生・公園。OpenFreeMap 経由の OpenStreetMap データ。 */
 export const OPENSTREETMAP_OPENFREEMAP_ATTRIBUTION = {
   label: "OpenStreetMap (OpenFreeMap)",
   url: "https://www.openstreetmap.org/copyright",

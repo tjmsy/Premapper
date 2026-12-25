@@ -183,7 +183,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
       <details class="settings-section" open>
         <summary>データの出典</summary>
         <div class="section-content download-attributions">
-          <div id="osm-attribution-row"><span>背景地図・植生</span><a id="osm-attribution-link" href="${OPENSTREETMAP_OPENFREEMAP_ATTRIBUTION.url}" target="_blank" rel="noopener noreferrer">${OPENSTREETMAP_OPENFREEMAP_ATTRIBUTION.label}</a></div>
+          <div id="osm-attribution-row"><span>植生・公園</span><a id="osm-attribution-link" href="${OPENSTREETMAP_OPENFREEMAP_ATTRIBUTION.url}" target="_blank" rel="noopener noreferrer">${OPENSTREETMAP_OPENFREEMAP_ATTRIBUTION.label}</a></div>
           <div id="dem-attribution-row"><span>等高線・補助曲線</span><a id="dem-attribution-link" href="https://tiles.gsj.jp/tiles/elev2/index.html#h_mixed" target="_blank" rel="noopener noreferrer">産総研シームレス標高タイル 統合DEM</a></div>
           <div id="optbv-attribution-row"><span>舗装区域・道路縁・ベース地物</span><a id="optbv-attribution-link" href="https://github.com/gsi-cyberjapan/optimal_bvmap" target="_blank" rel="noopener noreferrer">国土地理院 最適化ベクトルタイル</a></div>
           <div id="magnetic-attribution-row"><span>磁北線・偏角参照</span><a id="magnetic-attribution-link" href="${magneticAttribution.url}" target="_blank" rel="noopener noreferrer">${magneticAttribution.label}</a></div>
