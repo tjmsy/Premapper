@@ -4,7 +4,6 @@ import {
 } from "../export/basemap-zoom";
 import type { MapSpecificationId } from "../map-specification";
 import {
-  OFM_ORCHARD_SUBCLASSES,
   OFM_PARK_LANDCOVER_SUBCLASSES,
   OFM_PARK_LANDUSE_CLASSES,
   OPENFREEMAP_VECTOR_SOURCE_ID,
@@ -188,7 +187,11 @@ export function ofmLandcoverPreviewLayers(
     landcoverFill(
       "ofm-413-orchard",
       "landcover",
-      ["in", ["get", "subclass"], ["literal", [...OFM_ORCHARD_SUBCLASSES]]],
+      [
+        "any",
+        ofmMatchFilter("orchard"),
+        ofmMatchFilter("vineyard"),
+      ] as FilterSpecification,
       { "fill-color": OFM_PREVIEW_COLOR.orchard },
       minzoom
     ),

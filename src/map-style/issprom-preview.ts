@@ -30,6 +30,22 @@ import {
   MAGNETIC_NORTH_LINE_SOURCE_ID,
 } from "../magnetic-north-lines";
 import { optimalBvmapAttributionHtml } from "../map-attributions";
+import {
+  CONTOUR_LINE_LAYER_ID,
+  FORM_LINE_LAYER_ID,
+  INDEX_CONTOUR_LINE_LAYER_ID,
+  ISOM_ROAD_PREVIEW_LAYER_IDS,
+  PAVED_AREA_FILL_LAYER_ID,
+  ROAD_EDGE_LINE_LAYER_ID,
+} from "../preview-layer-ids";
+
+export {
+  CONTOUR_LINE_LAYER_ID,
+  FORM_LINE_LAYER_ID,
+  INDEX_CONTOUR_LINE_LAYER_ID,
+  PAVED_AREA_FILL_LAYER_ID,
+  ROAD_EDGE_LINE_LAYER_ID,
+} from "../preview-layer-ids";
 
 /** ISSprOM 2019_4000.omap の RGB を hex にした近似色 */
 export const ISSPROM_PREVIEW_COLOR = {
@@ -47,11 +63,6 @@ export const ISSPROM_PREVIEW_COLOR = {
   sand: "#E8DCC8",
 } as const;
 
-export const CONTOUR_LINE_LAYER_ID = "contour-lines";
-export const INDEX_CONTOUR_LINE_LAYER_ID = "index-contour-lines";
-export const FORM_LINE_LAYER_ID = "form-lines";
-export const PAVED_AREA_FILL_LAYER_ID = "paved-area-fill";
-export const ROAD_EDGE_LINE_LAYER_ID = "road-edge-lines";
 export const FOOTPATH_LINE_LAYER_ID = "optbv-footpath";
 
 const FOOTPATH_LINE_WIDTH_MM = 0.27;
@@ -696,12 +707,6 @@ export function addIsspromBasemapLayers(map: MaplibreMap): void {
   map.addLayer(magneticNorthLineLayer());
 }
 
-const ISOM_ROAD_LAYER_IDS = [
-  "isom-road-casing",
-  "isom-road-fill",
-  "isom-road-narrow",
-];
-
 export function isomRoadLayers(): LineLayerSpecification[] {
   const wide = ISOM_ROAD_WIDTHS.filter((entry) => entry.wide);
   const rank: ExpressionSpecification = [
@@ -761,9 +766,9 @@ export function isomRoadLayers(): LineLayerSpecification[] {
     };
   }
   return [
-    layer(ISOM_ROAD_LAYER_IDS[0], "#000000", true, 0),
-    layer(ISOM_ROAD_LAYER_IDS[1], "#E8AD80", true, 0.42),
-    layer(ISOM_ROAD_LAYER_IDS[2], "#000000", false, 0),
+    layer(ISOM_ROAD_PREVIEW_LAYER_IDS[0], "#000000", true, 0),
+    layer(ISOM_ROAD_PREVIEW_LAYER_IDS[1], "#E8AD80", true, 0.42),
+    layer(ISOM_ROAD_PREVIEW_LAYER_IDS[2], "#000000", false, 0),
   ];
 }
 
@@ -772,7 +777,7 @@ export function applyBasemapSpecification(
   specification: MapSpecificationId
 ): void {
   const isom = specification === "isom";
-  for (const id of ISOM_ROAD_LAYER_IDS) {
+  for (const id of ISOM_ROAD_PREVIEW_LAYER_IDS) {
     map.setLayoutProperty(id, "visibility", isom ? "visible" : "none");
   }
   for (const id of [PAVED_AREA_FILL_LAYER_ID, ROAD_EDGE_LINE_LAYER_ID]) {

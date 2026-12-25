@@ -19,8 +19,6 @@ export const OFM_PARK_LANDUSE_CLASSES = [
   "garden",
 ] as const;
 
-export const OFM_ORCHARD_SUBCLASSES = ["orchard", "vineyard"] as const;
-
 export const OFM_OPEN_LAND_EXCLUDED_SUBCLASSES = [
   "golf_course",
   "scrub",

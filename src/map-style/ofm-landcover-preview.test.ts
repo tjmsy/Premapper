@@ -5,7 +5,6 @@ import {
 } from "../export/basemap-zoom";
 import {
   OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
-  OFM_ORCHARD_SUBCLASSES,
   OFM_PARK_LANDCOVER_SUBCLASSES,
   OFM_PARK_LANDUSE_CLASSES,
 } from "../export/ofm/landcover-constants";
@@ -88,9 +87,9 @@ describe("ofmLandcoverPreviewLayers", () => {
     ]);
     const orchard = layers.find((layer) => layer.id === "ofm-413-orchard");
     expect(orchard?.filter).toEqual([
-      "in",
-      ["get", "subclass"],
-      ["literal", [...OFM_ORCHARD_SUBCLASSES]],
+      "any",
+      ["==", ["get", "subclass"], "orchard"],
+      ["==", ["get", "subclass"], "vineyard"],
     ]);
   });
 

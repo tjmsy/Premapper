@@ -36,25 +36,15 @@ import {
 } from "./export/omap/symbols";
 import type { Feature } from "geojson";
 import type { ExportKind } from "./export/types";
+import {
+  CONTOUR_LINE_LAYER_ID,
+  FORM_LINE_LAYER_ID,
+  INDEX_CONTOUR_LINE_LAYER_ID,
+  ISOM_ROAD_PREVIEW_LAYER_IDS,
+  ISSPROM_ROAD_PREVIEW_LAYER_IDS,
+} from "./preview-layer-ids";
 
 type FeaturesByKind = Partial<Record<ExportKind, Feature[]>>;
-
-const CONTOUR_LINE_LAYER_ID = "contour-lines";
-const INDEX_CONTOUR_LINE_LAYER_ID = "index-contour-lines";
-const FORM_LINE_LAYER_ID = "form-lines";
-const PAVED_AREA_FILL_LAYER_ID = "paved-area-fill";
-const ROAD_EDGE_LINE_LAYER_ID = "road-edge-lines";
-
-export const ISOM_ROAD_PREVIEW_LAYER_IDS = [
-  "isom-road-casing",
-  "isom-road-fill",
-  "isom-road-narrow",
-] as const;
-
-export const ISSPROM_ROAD_PREVIEW_LAYER_IDS = [
-  PAVED_AREA_FILL_LAYER_ID,
-  ROAD_EDGE_LINE_LAYER_ID,
-] as const;
 
 export type FeatureVisibilitySourceId = "dem" | "optbv" | "ofm";
 
