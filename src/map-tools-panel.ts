@@ -174,7 +174,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
             <label class="export-control" for="export-paper-size">
               <span>用紙サイズ</span>
               <select id="export-paper-size">
-                <option value="free">自由</option>
+                <option value="free">カスタム</option>
                 ${paperSizeIds
                   .map(
                     (id) =>
