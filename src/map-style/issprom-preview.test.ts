@@ -133,6 +133,24 @@ const samples: {
     symbolId: OPTBV_TEMPLATE_SYMBOL.powerLine,
   },
   {
+    properties: {
+      optbv_layer: "RailCL",
+      vt_code: 8201,
+      vt_rtcode: "路面",
+      vt_railstate: "地下",
+    },
+    symbolId: null,
+  },
+  {
+    properties: {
+      optbv_layer: "RailCL",
+      vt_code: 8201,
+      vt_rtcode: "索道",
+      vt_railstate: "トンネル",
+    },
+    symbolId: null,
+  },
+  {
     properties: { optbv_layer: "PwrTrnsmL", vt_code: 8202 },
     symbolId: OPTBV_TEMPLATE_SYMBOL.powerLine,
   },

@@ -1,5 +1,10 @@
 import { ISOM_ROAD_CODES, ISOM_ROAD_WIDTHS } from "../export/omap/isom-roads";
 import {
+  OPTBV_FEATURE_RULES,
+  symbolIdForOptbvFeature,
+  type OptbvFeatureRule,
+} from "../export/omap/optbv-symbol";
+import {
   MAP_SPECIFICATIONS,
   type MapSpecificationId,
 } from "../map-specification";
@@ -198,113 +203,24 @@ export const OPTBV_RAIL_TRCL_MIN_ZOOM = OPTBV_VECTOR_MAXZOOM;
 /** BldA 用: z15 表示で z16 タイルを合成する MapLibre protocol */
 export const OPTBV_BLDA_UNDERZOOM_PROTOCOL = "optbv-bldA-underzoom";
 
-type OptbvPreviewRule = {
-  layer: string;
-  symbolId: number;
-  vtCodes?: readonly number[];
-  vtRtcode?: string;
-  excludeVtRtcode?: string;
-  excludeVtRtcodes?: readonly string[];
-  excludeVtRailstates?: readonly string[];
-};
-
 /**
- * プレビュー用ルール。判定順は symbolIdForOptbvFeature と同じ。
+ * プレビュー用ルール。書き出しと同じ OPTBV_FEATURE_RULES を使う。
  * z15 は RailCL、z16+ は RailTrCL（併用時はレイヤ min/maxzoom で切り替える）。
  */
-export const OPTBV_PREVIEW_RULES: readonly OptbvPreviewRule[] = [
-  { layer: "BldA", symbolId: 143, vtCodes: [3101, 3102, 3103] },
-  { layer: "BldA", symbolId: 146, vtCodes: [3111, 3112] },
-  {
-    layer: "WA",
-    symbolId: 54,
-    vtCodes: [5100, 5101, 5102, 5103, 5231, 5201, 5200],
-  },
-  { layer: "WL", symbolId: 57, vtCodes: [5201, 5203, 5231, 5233, 5302] },
-  { layer: "Cstline", symbolId: 57, vtCodes: [5101, 5103] },
-  { layer: "RvrCL", symbolId: 62, vtCodes: [5301] },
-  { layer: "RvrCL", symbolId: 63, vtCodes: [5302, 5331, 5321] },
-  { layer: "WStrL", symbolId: 130, vtCodes: [5511] },
-  { layer: "RailTrCL", symbolId: 126, vtCodes: [2831, 2832, 2833] },
-  {
-    layer: "RailTrCL",
-    symbolId: 125,
-    vtCodes: [2801, 2802, 2803, 2811, 2813, 2841, 2843],
-  },
-  { layer: "RailTrCL", symbolId: 127, vtCodes: [2821, 2822, 2823] },
-  { layer: "RailCL", symbolId: 126, vtRtcode: "路面" },
-  {
-    layer: "RailCL",
-    symbolId: 125,
-    vtCodes: [8201],
-    excludeVtRtcode: "路面",
-    excludeVtRtcodes: ["索道"],
-    excludeVtRailstates: ["地下", "トンネル"],
-  },
-  { layer: "RailCL", symbolId: 127, vtRtcode: "索道" },
-  { layer: "PwrTrnsmL", symbolId: 127, vtCodes: [8202] },
-  { layer: "StrctLine", symbolId: 153, vtCodes: [4202] },
-  { layer: "RdCL", symbolId: 157, vtCodes: [2731, 2732, 2733] },
-  { layer: "RdCL", symbolId: 122, vtCodes: [2721, 2722, 2723] },
-  { layer: "TpgphArea", symbolId: 65, vtCodes: [7401] },
-  { layer: "TpgphArea", symbolId: 51, vtCodes: [7403] },
-  { layer: "TpgphLine", symbolId: 9, vtCodes: [7501, 7502, 7509] },
-  { layer: "TpgphLine", symbolId: 25, vtCodes: [7511] },
-  { layer: "TpgphLine", symbolId: 32, vtCodes: [7512] },
-];
-
-function vtCodeOf(properties: Record<string, unknown> | null): number | null {
-  const raw = properties?.vt_code;
-  if (raw == null || raw === "") return null;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
-}
-
-function ruleMatches(
-  rule: OptbvPreviewRule,
-  properties: Record<string, unknown> | null
-): boolean {
-  if (properties?.optbv_layer !== rule.layer) return false;
-  if (rule.vtRtcode != null && properties.vt_rtcode !== rule.vtRtcode) {
-    return false;
-  }
-  if (
-    rule.excludeVtRtcode != null &&
-    properties.vt_rtcode === rule.excludeVtRtcode
-  ) {
-    return false;
-  }
-  if (rule.excludeVtRtcodes?.includes(String(properties.vt_rtcode ?? ""))) {
-    return false;
-  }
-  if (
-    rule.excludeVtRailstates != null &&
-    rule.excludeVtRailstates.includes(String(properties?.vt_railstate ?? ""))
-  ) {
-    return false;
-  }
-  if (rule.vtCodes) {
-    const code = vtCodeOf(properties);
-    return code != null && rule.vtCodes.includes(code);
-  }
-  return rule.vtRtcode != null;
-}
+export const OPTBV_PREVIEW_RULES = OPTBV_FEATURE_RULES;
 
 /** プレビュー規則による symbol id。未割当は null */
 export function optbvPreviewSymbolId(
   properties: Record<string, unknown> | null
 ): number | null {
-  for (const rule of OPTBV_PREVIEW_RULES) {
-    if (ruleMatches(rule, properties)) return rule.symbolId;
-  }
-  return null;
+  return symbolIdForOptbvFeature(properties, "issprom");
 }
 
 function vtCodeIn(codes: readonly number[]): FilterSpecification {
   return ["in", ["to-number", ["get", "vt_code"]], ["literal", [...codes]]];
 }
 
-function ruleFilter(rule: OptbvPreviewRule): FilterSpecification {
+function ruleFilter(rule: OptbvFeatureRule): FilterSpecification {
   const parts: FilterSpecification[] = [];
   if (rule.vtRtcode != null) {
     parts.push(["==", ["get", "vt_rtcode"], rule.vtRtcode]);

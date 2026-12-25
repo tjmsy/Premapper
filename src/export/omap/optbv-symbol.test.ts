@@ -154,6 +154,22 @@ describe("symbolIdForOptbvFeature", () => {
         vt_railstate: "トンネル",
       })
     ).toBeNull();
+    expect(
+      symbolIdForOptbvFeature({
+        optbv_layer: "RailCL",
+        vt_code: 8201,
+        vt_rtcode: "路面",
+        vt_railstate: "地下",
+      })
+    ).toBeNull();
+    expect(
+      symbolIdForOptbvFeature({
+        optbv_layer: "RailCL",
+        vt_code: 8201,
+        vt_rtcode: "索道",
+        vt_railstate: "トンネル",
+      })
+    ).toBeNull();
   });
 
   it("maps z15 cableways to the power line and cableway symbol", () => {

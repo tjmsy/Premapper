@@ -36,6 +36,145 @@ export const OPTBV_TEMPLATE_SYMBOL = {
   impassableCliffTagLine: 25,
 } as const;
 
+export type OptbvFeatureRule = {
+  layer: string;
+  symbolId: number;
+  vtCodes?: readonly number[];
+  vtRtcode?: string;
+  excludeVtRtcode?: string;
+  excludeVtRtcodes?: readonly string[];
+  excludeVtRailstates?: readonly string[];
+};
+
+const RAILCL_HIDDEN_STATES = ["地下", "トンネル"] as const;
+
+/**
+ * OPTBV 地物の判定規則。プレビューのフィルタと書き出しで共用する。
+ * 判定順は先に一致した規則を採用する。
+ */
+export const OPTBV_FEATURE_RULES: readonly OptbvFeatureRule[] = [
+  {
+    layer: "BldA",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.buildingFill,
+    vtCodes: [3101, 3102, 3103],
+  },
+  {
+    layer: "BldA",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.canopyFill,
+    vtCodes: [3111, 3112],
+  },
+  {
+    layer: "WA",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.uncrossableWaterFill,
+    vtCodes: [5100, 5101, 5102, 5103, 5231, 5201, 5200],
+  },
+  {
+    layer: "WL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.uncrossableWaterBank,
+    vtCodes: [5201, 5203, 5231, 5233, 5302],
+  },
+  {
+    layer: "Cstline",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.uncrossableWaterBank,
+    vtCodes: [5101, 5103],
+  },
+  {
+    layer: "RvrCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.smallWatercourse,
+    vtCodes: [5301],
+  },
+  {
+    layer: "RvrCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.minorWatercourse,
+    vtCodes: [5302, 5331, 5321],
+  },
+  {
+    layer: "WStrL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.bridge,
+    vtCodes: [5511],
+  },
+  {
+    layer: "RailTrCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.tramway,
+    vtCodes: [2831, 2832, 2833],
+  },
+  {
+    layer: "RailTrCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.railway,
+    vtCodes: [2801, 2802, 2803, 2811, 2813, 2841, 2843],
+  },
+  {
+    layer: "RailTrCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.powerLine,
+    vtCodes: [2821, 2822, 2823],
+  },
+  {
+    layer: "RailCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.tramway,
+    vtRtcode: "路面",
+    excludeVtRailstates: RAILCL_HIDDEN_STATES,
+  },
+  {
+    layer: "RailCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.powerLine,
+    vtRtcode: "索道",
+    excludeVtRailstates: RAILCL_HIDDEN_STATES,
+  },
+  {
+    layer: "RailCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.railway,
+    vtCodes: [8201],
+    excludeVtRtcode: "路面",
+    excludeVtRtcodes: ["索道"],
+    excludeVtRailstates: RAILCL_HIDDEN_STATES,
+  },
+  {
+    layer: "PwrTrnsmL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.powerLine,
+    vtCodes: [8202],
+  },
+  {
+    layer: "StrctLine",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.prominentLine,
+    vtCodes: [4202],
+  },
+  {
+    layer: "RdCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.stairway,
+    vtCodes: [2731, 2732, 2733],
+  },
+  {
+    layer: "RdCL",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.footpath,
+    vtCodes: [2721, 2722, 2723],
+  },
+  {
+    layer: "TpgphArea",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.uncrossableMarshFill,
+    vtCodes: [7401],
+  },
+  {
+    layer: "TpgphArea",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.openSandyGround,
+    vtCodes: [7403],
+  },
+  {
+    layer: "TpgphLine",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.earthBankTagLine,
+    vtCodes: [7501, 7502, 7509],
+  },
+  {
+    layer: "TpgphLine",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.impassableCliffTagLine,
+    vtCodes: [7511],
+  },
+  {
+    layer: "TpgphLine",
+    symbolId: OPTBV_TEMPLATE_SYMBOL.passableRockFaceTagLine,
+    vtCodes: [7512],
+  },
+];
+
 function vtCode(properties: Record<string, unknown> | null): number | null {
   const raw = properties?.vt_code;
   if (raw == null || raw === "") return null;
@@ -69,6 +208,32 @@ function isNonSurfaceOptbvFeature(
   return false;
 }
 
+export function optbvFeatureRuleMatches(
+  rule: OptbvFeatureRule,
+  properties: Record<string, unknown> | null
+): boolean {
+  if (optbvLayer(properties) !== rule.layer) return false;
+  if (rule.vtRtcode != null && properties?.vt_rtcode !== rule.vtRtcode) {
+    return false;
+  }
+  if (
+    rule.excludeVtRtcode != null &&
+    properties?.vt_rtcode === rule.excludeVtRtcode
+  ) {
+    return false;
+  }
+  if (rule.excludeVtRtcodes?.includes(String(properties?.vt_rtcode ?? ""))) {
+    return false;
+  }
+  if (
+    rule.excludeVtRailstates?.includes(String(properties?.vt_railstate ?? ""))
+  ) {
+    return false;
+  }
+  if (rule.vtCodes) return hasVtCode(vtCode(properties), rule.vtCodes);
+  return rule.vtRtcode != null;
+}
+
 /**
  * OPTBV 地物の template symbol id。CRT（OPTBV-ISSprOM2019.crt）に沿う。
  * ルール外は null（書き出さない）。
@@ -77,113 +242,9 @@ function isspromSymbolIdForOptbvFeature(
   properties: Record<string, unknown> | null
 ): number | null {
   if (isNonSurfaceOptbvFeature(properties)) return null;
-
-  const layer = optbvLayer(properties);
-  const code = vtCode(properties);
-
-  if (layer === "BldA") {
-    if (hasVtCode(code, [3101, 3102, 3103])) {
-      return OPTBV_TEMPLATE_SYMBOL.buildingFill;
-    }
-    if (hasVtCode(code, [3111, 3112])) {
-      return OPTBV_TEMPLATE_SYMBOL.canopyFill;
-    }
-    return null;
+  for (const rule of OPTBV_FEATURE_RULES) {
+    if (optbvFeatureRuleMatches(rule, properties)) return rule.symbolId;
   }
-
-  if (layer === "WA") {
-    if (
-      code === 5100 ||
-      hasVtCode(code, [5101, 5102, 5103, 5231, 5201, 5200])
-    ) {
-      return OPTBV_TEMPLATE_SYMBOL.uncrossableWaterFill;
-    }
-    return null;
-  }
-
-  if (layer === "WL") {
-    if (hasVtCode(code, [5201, 5203, 5231, 5233, 5302])) {
-      return OPTBV_TEMPLATE_SYMBOL.uncrossableWaterBank;
-    }
-    return null;
-  }
-
-  if (layer === "Cstline") {
-    if (hasVtCode(code, [5101, 5103])) {
-      return OPTBV_TEMPLATE_SYMBOL.uncrossableWaterBank;
-    }
-    return null;
-  }
-
-  if (layer === "RvrCL") {
-    if (code === 5301) return OPTBV_TEMPLATE_SYMBOL.smallWatercourse;
-    if (hasVtCode(code, [5302, 5331, 5321])) {
-      return OPTBV_TEMPLATE_SYMBOL.minorWatercourse;
-    }
-    return null;
-  }
-
-  if (layer === "WStrL") {
-    if (code === 5511) return OPTBV_TEMPLATE_SYMBOL.bridge;
-    return null;
-  }
-
-  if (layer === "RailTrCL") {
-    if (hasVtCode(code, [2831, 2832, 2833])) {
-      return OPTBV_TEMPLATE_SYMBOL.tramway;
-    }
-    if (hasVtCode(code, [2801, 2802, 2803, 2811, 2813, 2841, 2843])) {
-      return OPTBV_TEMPLATE_SYMBOL.railway;
-    }
-    if (hasVtCode(code, [2821, 2822, 2823])) {
-      return OPTBV_TEMPLATE_SYMBOL.powerLine;
-    }
-    return null;
-  }
-
-  if (layer === "RailCL") {
-    const rt = properties?.vt_rtcode;
-    if (rt === "索道") return OPTBV_TEMPLATE_SYMBOL.powerLine;
-    if (rt === "路面") return OPTBV_TEMPLATE_SYMBOL.tramway;
-    if (code === 8201) return OPTBV_TEMPLATE_SYMBOL.railway;
-    return null;
-  }
-
-  if (layer === "PwrTrnsmL") {
-    if (code === 8202) return OPTBV_TEMPLATE_SYMBOL.powerLine;
-    return null;
-  }
-
-  if (layer === "StrctLine") {
-    if (code === 4202) return OPTBV_TEMPLATE_SYMBOL.prominentLine;
-    return null;
-  }
-
-  if (layer === "RdCL") {
-    if (hasVtCode(code, [2731, 2732, 2733])) {
-      return OPTBV_TEMPLATE_SYMBOL.stairway;
-    }
-    if (hasVtCode(code, [2721, 2722, 2723])) {
-      return OPTBV_TEMPLATE_SYMBOL.footpath;
-    }
-    return null;
-  }
-
-  if (layer === "TpgphArea") {
-    if (code === 7401) return OPTBV_TEMPLATE_SYMBOL.uncrossableMarshFill;
-    if (code === 7403) return OPTBV_TEMPLATE_SYMBOL.openSandyGround;
-    return null;
-  }
-
-  if (layer === "TpgphLine") {
-    if (hasVtCode(code, [7501, 7502, 7509])) {
-      return OPTBV_TEMPLATE_SYMBOL.earthBankTagLine;
-    }
-    if (code === 7511) return OPTBV_TEMPLATE_SYMBOL.impassableCliffTagLine;
-    if (code === 7512) return OPTBV_TEMPLATE_SYMBOL.passableRockFaceTagLine;
-    return null;
-  }
-
   return null;
 }
 
@@ -217,6 +278,12 @@ const ISOM_SYMBOL_BY_ISSPROM_ID: Record<number, number> = {
   32: 31,
 };
 
+export function isomSymbolIdForOptbvIsspromSymbol(
+  symbolId: number
+): number | null {
+  return ISOM_SYMBOL_BY_ISSPROM_ID[symbolId] ?? null;
+}
+
 export function symbolIdForOptbvFeature(
   properties: Record<string, unknown> | null,
   specification: MapSpecificationId = "issprom"
@@ -227,5 +294,5 @@ export function symbolIdForOptbvFeature(
   }
   const symbolId = isspromSymbolIdForOptbvFeature(properties);
   if (symbolId === null || specification === "issprom") return symbolId;
-  return ISOM_SYMBOL_BY_ISSPROM_ID[symbolId] ?? null;
+  return isomSymbolIdForOptbvIsspromSymbol(symbolId);
 }
