@@ -130,6 +130,30 @@ export function collectOfmParkFromMap(map: Map): Feature[] {
   ];
 }
 
+export function collectOfmLandcoverAndParkFromMap(map: Map): {
+  landcover: Feature[];
+  park: Feature[];
+} {
+  const landcover: Feature[] = [];
+  const park: Feature[] = [];
+  if (!map.getSource(OPENFREEMAP_VECTOR_SOURCE_ID)) {
+    return { landcover, park };
+  }
+
+  for (const sourceLayer of ["landcover", "landuse"] as const) {
+    const features = collectSourceFeatures(
+      map,
+      OPENFREEMAP_VECTOR_SOURCE_ID,
+      sourceLayer
+    );
+    for (const feature of features) {
+      landcover.push(...classifiedPolygonParts(feature, sourceLayer));
+      park.push(...parkPolygonParts(feature, sourceLayer));
+    }
+  }
+  return { landcover, park };
+}
+
 async function fetchTilePolygonParts(
   template: string,
   tile: { z: number; x: number; y: number },
