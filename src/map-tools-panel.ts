@@ -102,7 +102,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
         <summary>地図・表示設定</summary>
         <div class="section-content">
           <label class="interval-control field-full" for="map-specification">
-            <span>地図規格</span>
+            <span>地図図式</span>
             <select id="map-specification">
               <option value="issprom">ISSprOM 2019（1:4000）</option>
               <option value="isom" selected>ISOM 2017-2（1:10000）</option>
