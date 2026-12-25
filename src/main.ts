@@ -513,7 +513,7 @@ function generateRoadSurfaceForView(): void {
   const roadPromise: Promise<{
     result?: RoadSurfaceResult;
     error?: string;
-  }> = runRoadSurfaceWorker(options, requestId, abort.signal)
+  }> = runRoadSurfaceWorker(options, abort.signal)
     .then((result) => ({ result }))
     .catch((error: unknown) => ({
       result: undefined,
