@@ -546,7 +546,12 @@ function generateRoadSurfaceForView(): void {
       type: "FeatureCollection",
       features: road.result.features,
     });
-    roadPreviewCoverage = clipToBbox;
+    roadPreviewCoverage = {
+      west: clipToBbox[0],
+      south: clipToBbox[1],
+      east: clipToBbox[2],
+      north: clipToBbox[3],
+    };
     const edges = map.getSource("road-edges") as
       maplibregl.GeoJSONSource | undefined;
     const edgeData = road.result.artifacts["input-rd-edg"];
