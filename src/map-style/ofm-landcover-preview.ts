@@ -4,14 +4,16 @@ import {
 } from "../export/basemap-zoom";
 import type { MapSpecificationId } from "../map-specification";
 import {
-  OFM_CULTIVATED_SUBCLASSES,
   OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
   OFM_ORCHARD_SUBCLASSES,
   OFM_PARK_LANDCOVER_SUBCLASSES,
   OFM_PARK_LANDUSE_CLASSES,
-  OFM_ROUGH_OPEN_SUBCLASSES,
   OPENFREEMAP_VECTOR_SOURCE_ID,
 } from "../export/ofm/landcover-constants";
+import {
+  ofmLandcoverMatchForCategory,
+  type OfmLandcoverCategory,
+} from "../export/ofm/ofm-landcover-classify";
 import type {
   BackgroundLayerSpecification,
   FillLayerSpecification,
@@ -35,6 +37,33 @@ export const OFM_PREVIEW_COLOR = {
   orchard: "#FFC048",
   shrubbery: "#31AA47",
 } as const;
+
+function ofmMatchFilter(category: OfmLandcoverCategory): FilterSpecification {
+  const match = ofmLandcoverMatchForCategory(category);
+  const parts: FilterSpecification[] = [];
+  if (match.classEquals) {
+    parts.push(["==", ["get", "class"], match.classEquals]);
+  }
+  if (match.subclassEquals) {
+    parts.push(["==", ["get", "subclass"], match.subclassEquals]);
+  }
+  if (match.subclassIn) {
+    parts.push(["in", ["get", "subclass"], ["literal", [...match.subclassIn]]]);
+  }
+  if (category === "open-land") {
+    parts.push([
+      "!",
+      [
+        "in",
+        ["get", "subclass"],
+        ["literal", [...OFM_OPEN_LAND_EXCLUDED_SUBCLASSES]],
+      ],
+    ]);
+  }
+  return (
+    parts.length === 1 ? parts[0]! : ["all", ...parts]
+  ) as FilterSpecification;
+}
 
 function landcoverFill(
   id: string,
@@ -75,19 +104,6 @@ export function ofmOliveBackgroundLayer(
 export function ofmLandcoverPreviewLayers(
   minzoom = MIN_OMAP_OPTBV_ZOOM
 ): FillLayerSpecification[] {
-  const openLandFilter: FilterSpecification = [
-    "all",
-    ["==", ["get", "class"], "grass"],
-    [
-      "!",
-      [
-        "in",
-        ["get", "subclass"],
-        ["literal", [...OFM_OPEN_LAND_EXCLUDED_SUBCLASSES]],
-      ],
-    ],
-  ];
-
   return [
     landcoverFill(
       "ofm-801-park-landcover",
@@ -114,67 +130,63 @@ export function ofmLandcoverPreviewLayers(
     landcoverFill(
       "ofm-405-forest",
       "landcover",
-      ["==", ["get", "class"], "wood"],
+      ofmMatchFilter("forest"),
       { "fill-color": "#FFFFFF" },
       minzoom
     ),
     landcoverFill(
       "ofm-401-open-land",
       "landcover",
-      openLandFilter,
+      ofmMatchFilter("open-land"),
       { "fill-color": OFM_PREVIEW_COLOR.openLand },
       minzoom
     ),
     landcoverFill(
       "ofm-403-rough-open",
       "landcover",
-      ["in", ["get", "subclass"], ["literal", [...OFM_ROUGH_OPEN_SUBCLASSES]]],
+      ofmMatchFilter("rough-open"),
       { "fill-color": OFM_PREVIEW_COLOR.roughOpen },
       minzoom
     ),
     landcoverFill(
       "ofm-scrub",
       "landcover",
-      ["==", ["get", "subclass"], "scrub"],
+      ofmMatchFilter("scrub"),
       { "fill-color": OFM_PREVIEW_COLOR.scrub },
       minzoom
     ),
     landcoverFill(
       "ofm-213-sandy",
       "landcover",
-      ["==", ["get", "class"], "sand"],
+      ofmMatchFilter("sandy"),
       { "fill-color": OFM_PREVIEW_COLOR.sandy },
       minzoom
     ),
     landcoverFill(
       "ofm-208-boulder",
       "landcover",
-      [
-        "all",
-        ["==", ["get", "class"], "rock"],
-        ["==", ["get", "subclass"], "scree"],
-      ],
+      ofmMatchFilter("boulder"),
       { "fill-color": OFM_PREVIEW_COLOR.boulder },
       minzoom
     ),
     landcoverFill(
       "ofm-214-bare-rock",
       "landcover",
-      ["==", ["get", "subclass"], "bare_rock"],
+      ofmMatchFilter("bare-rock"),
       { "fill-color": OFM_PREVIEW_COLOR.bareRock },
       minzoom
     ),
     landcoverFill(
       "ofm-307-marsh",
       "landcover",
-      ["==", ["get", "class"], "wetland"],
+      ofmMatchFilter("marsh"),
       { "fill-color": OFM_PREVIEW_COLOR.marsh },
       minzoom
     ),
     landcoverFill(
       "ofm-412-cultivated",
       "landcover",
-      ["in", ["get", "subclass"], ["literal", [...OFM_CULTIVATED_SUBCLASSES]]],
+      ofmMatchFilter("cultivated"),
       { "fill-color": OFM_PREVIEW_COLOR.cultivated },
       minzoom
     ),
@@ -188,21 +200,21 @@ export function ofmLandcoverPreviewLayers(
     landcoverFill(
       "ofm-410-vegetation-fight",
       "landcover",
-      ["==", ["get", "subclass"], "shrubbery"],
+      ofmMatchFilter("shrubbery"),
       { "fill-color": OFM_PREVIEW_COLOR.shrubbery },
       minzoom
     ),
     landcoverFill(
       "ofm-501-pitch",
       "landuse",
-      ["==", ["get", "class"], "pitch"],
+      ofmMatchFilter("pitch"),
       { "fill-color": ISSPROM_PREVIEW_COLOR.paved },
       minzoom
     ),
     landcoverFill(
       "ofm-501-track",
       "landuse",
-      ["==", ["get", "class"], "track"],
+      ofmMatchFilter("track"),
       { "fill-color": ISSPROM_PREVIEW_COLOR.paved },
       minzoom
     ),

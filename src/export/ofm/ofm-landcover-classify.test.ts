@@ -5,6 +5,7 @@ import {
   classifyOfmLandcoverFeature,
   isOfmParkFeature,
   OFM_LANDCOVER_CATEGORIES,
+  OFM_LANDCOVER_MATCHES,
   omapSymbolIdsForOfmCategory,
 } from "./ofm-landcover-classify";
 
@@ -45,6 +46,14 @@ describe("isOfmParkFeature", () => {
     expect(isOfmParkFeature("landcover", { class: "wood" })).toBe(false);
     expect(classifyOfmLandcoverFeature("landcover", { class: "wood" })).toBe(
       "forest"
+    );
+  });
+});
+
+describe("OFM_LANDCOVER_MATCHES", () => {
+  it("covers every landcover category", () => {
+    expect(OFM_LANDCOVER_MATCHES.map((match) => match.category).sort()).toEqual(
+      [...OFM_LANDCOVER_CATEGORIES].sort()
     );
   });
 });

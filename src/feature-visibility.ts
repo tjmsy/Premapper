@@ -2,17 +2,15 @@ import type { Map as MaplibreMap } from "maplibre-gl";
 import type { MapSpecificationId } from "./map-specification";
 import {
   classifyOfmLandcoverFeature,
+  ofmLandcoverMatchForCategory,
+  ofmLandcoverMatchLabel,
   omapSymbolIdsForOfmCategory,
   type OfmLandcoverCategory,
   type OfmLandcoverSourceLayer,
 } from "./export/ofm/ofm-landcover-classify";
 import {
-  OFM_CULTIVATED_SUBCLASSES,
-  OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
-  OFM_ORCHARD_SUBCLASSES,
   OFM_PARK_LANDCOVER_SUBCLASSES,
   OFM_PARK_LANDUSE_CLASSES,
-  OFM_ROUGH_OPEN_SUBCLASSES,
 } from "./export/ofm/landcover-constants";
 import {
   ISOM_ROAD_CODES,
@@ -194,8 +192,14 @@ function ofmLanduseClassLabel(cls: string): string {
   return `landuse class=${cls}`;
 }
 
-function ofmSubclassLabels(subclasses: readonly string[]): string {
-  return subclasses.map(ofmLandcoverSubclassLabel).join("\n");
+function ofmVisibilityLabel(
+  ...categories: readonly OfmLandcoverCategory[]
+): string {
+  return categories
+    .map((category) =>
+      ofmLandcoverMatchLabel(ofmLandcoverMatchForCategory(category))
+    )
+    .join("\n");
 }
 
 export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
@@ -365,91 +369,91 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   {
     id: "boulder",
     source: "ofm",
-    label: `${ofmLandcoverClassLabel("rock")} subclass=scree`,
+    label: ofmVisibilityLabel("boulder"),
     isomCode: 208,
     previewLayerIds: ["ofm-208-boulder"],
   },
   {
     id: "ofm-sandy",
     source: "ofm",
-    label: ofmLandcoverClassLabel("sand"),
+    label: ofmVisibilityLabel("sandy"),
     isomCode: 213,
     previewLayerIds: ["ofm-213-sandy"],
   },
   {
     id: "bare-rock",
     source: "ofm",
-    label: ofmLandcoverSubclassLabel("bare_rock"),
+    label: ofmVisibilityLabel("bare-rock"),
     isomCode: 214,
     previewLayerIds: ["ofm-214-bare-rock"],
   },
   {
     id: "ofm-marsh",
     source: "ofm",
-    label: ofmLandcoverClassLabel("wetland"),
+    label: ofmVisibilityLabel("marsh"),
     isomCode: 307.1,
     previewLayerIds: ["ofm-307-marsh"],
   },
   {
     id: "open-land",
     source: "ofm",
-    label: `${ofmLandcoverClassLabel("grass")}\n（subclass=${OFM_OPEN_LAND_EXCLUDED_SUBCLASSES.join(", ")} を除く）`,
+    label: ofmVisibilityLabel("open-land"),
     isomCode: 401,
     previewLayerIds: ["ofm-401-open-land"],
   },
   {
     id: "scrub",
     source: "ofm",
-    label: ofmLandcoverSubclassLabel("scrub"),
+    label: ofmVisibilityLabel("scrub"),
     isomCode: 402.1,
     previewLayerIds: ["ofm-scrub"],
   },
   {
     id: "rough-open",
     source: "ofm",
-    label: ofmSubclassLabels(OFM_ROUGH_OPEN_SUBCLASSES),
+    label: ofmVisibilityLabel("rough-open"),
     isomCode: 403,
     previewLayerIds: ["ofm-403-rough-open"],
   },
   {
     id: "forest",
     source: "ofm",
-    label: ofmLandcoverClassLabel("wood"),
+    label: ofmVisibilityLabel("forest"),
     isomCode: 405,
     previewLayerIds: ["ofm-405-forest"],
   },
   {
     id: "shrubbery",
     source: "ofm",
-    label: ofmLandcoverSubclassLabel("shrubbery"),
+    label: ofmVisibilityLabel("shrubbery"),
     isomCode: 408,
     previewLayerIds: ["ofm-410-vegetation-fight"],
   },
   {
     id: "cultivated",
     source: "ofm",
-    label: ofmSubclassLabels(OFM_CULTIVATED_SUBCLASSES),
+    label: ofmVisibilityLabel("cultivated"),
     isomCode: 412,
     previewLayerIds: ["ofm-412-cultivated"],
   },
   {
     id: "orchard",
     source: "ofm",
-    label: ofmSubclassLabels(OFM_ORCHARD_SUBCLASSES),
+    label: ofmVisibilityLabel("orchard", "vineyard"),
     isomCode: 413,
     previewLayerIds: ["ofm-413-orchard"],
   },
   {
     id: "pitch",
     source: "ofm",
-    label: ofmLanduseClassLabel("pitch"),
+    label: ofmVisibilityLabel("pitch"),
     isomCode: 501.1,
     previewLayerIds: ["ofm-501-pitch"],
   },
   {
     id: "track",
     source: "ofm",
-    label: ofmLanduseClassLabel("track"),
+    label: ofmVisibilityLabel("track"),
     isomCode: 501.1,
     previewLayerIds: ["ofm-501-track"],
   },

@@ -25,8 +25,57 @@ export type OfmLandcoverCategory =
   | "rough-open"
   | "open-land";
 
-const CULTIVATED_SUBCLASSES = new Set<string>(OFM_CULTIVATED_SUBCLASSES);
-const ROUGH_OPEN_SUBCLASSES = new Set<string>(OFM_ROUGH_OPEN_SUBCLASSES);
+export type OfmLandcoverMatch = {
+  category: OfmLandcoverCategory;
+  sourceLayer: OfmLandcoverSourceLayer;
+  classEquals?: string;
+  subclassEquals?: string;
+  subclassIn?: readonly string[];
+};
+
+/** 判定順は先に一致した規則を採用する。プレビュー・ラベル・書き出しで共用する。 */
+export const OFM_LANDCOVER_MATCHES: readonly OfmLandcoverMatch[] = [
+  { category: "pitch", sourceLayer: "landuse", classEquals: "pitch" },
+  { category: "track", sourceLayer: "landuse", classEquals: "track" },
+  {
+    category: "cultivated",
+    sourceLayer: "landcover",
+    subclassIn: OFM_CULTIVATED_SUBCLASSES,
+  },
+  { category: "orchard", sourceLayer: "landcover", subclassEquals: "orchard" },
+  {
+    category: "vineyard",
+    sourceLayer: "landcover",
+    subclassEquals: "vineyard",
+  },
+  { category: "marsh", sourceLayer: "landcover", classEquals: "wetland" },
+  { category: "sandy", sourceLayer: "landcover", classEquals: "sand" },
+  {
+    category: "boulder",
+    sourceLayer: "landcover",
+    classEquals: "rock",
+    subclassEquals: "scree",
+  },
+  {
+    category: "bare-rock",
+    sourceLayer: "landcover",
+    subclassEquals: "bare_rock",
+  },
+  {
+    category: "shrubbery",
+    sourceLayer: "landcover",
+    subclassEquals: "shrubbery",
+  },
+  { category: "scrub", sourceLayer: "landcover", subclassEquals: "scrub" },
+  { category: "forest", sourceLayer: "landcover", classEquals: "wood" },
+  {
+    category: "rough-open",
+    sourceLayer: "landcover",
+    subclassIn: OFM_ROUGH_OPEN_SUBCLASSES,
+  },
+  { category: "open-land", sourceLayer: "landcover", classEquals: "grass" },
+];
+
 const OPEN_LAND_EXCLUDED_SUBCLASSES = new Set<string>(
   OFM_OPEN_LAND_EXCLUDED_SUBCLASSES
 );
@@ -34,11 +83,73 @@ const PARK_LANDCOVER_SUBCLASSES = new Set<string>(
   OFM_PARK_LANDCOVER_SUBCLASSES
 );
 const PARK_LANDUSE_CLASSES = new Set<string>(OFM_PARK_LANDUSE_CLASSES);
+const SUBCLASS_SETS = new Map<OfmLandcoverCategory, Set<string>>(
+  OFM_LANDCOVER_MATCHES.flatMap((match) =>
+    match.subclassIn ? [[match.category, new Set(match.subclassIn)]] : []
+  )
+);
 
 function propsOf(
   properties: Record<string, unknown> | null | undefined
 ): Record<string, unknown> {
   return properties ?? {};
+}
+
+function matchOfmLandcover(
+  match: OfmLandcoverMatch,
+  sourceLayer: OfmLandcoverSourceLayer,
+  cls: string,
+  sub: string
+): boolean {
+  if (match.sourceLayer !== sourceLayer) return false;
+  if (match.classEquals != null && cls !== match.classEquals) return false;
+  if (match.subclassEquals != null && sub !== match.subclassEquals) {
+    return false;
+  }
+  if (match.subclassIn && !SUBCLASS_SETS.get(match.category)?.has(sub)) {
+    return false;
+  }
+  return !(
+    match.category === "open-land" && OPEN_LAND_EXCLUDED_SUBCLASSES.has(sub)
+  );
+}
+
+export function ofmLandcoverMatchForCategory(
+  category: OfmLandcoverCategory
+): OfmLandcoverMatch {
+  const match = OFM_LANDCOVER_MATCHES.find(
+    (entry) => entry.category === category
+  );
+  if (!match) {
+    throw new Error(`OFM 分類規則がありません（${category}）`);
+  }
+  return match;
+}
+
+export function ofmLandcoverMatchLabel(match: OfmLandcoverMatch): string {
+  if (match.classEquals && match.subclassEquals) {
+    return `${match.sourceLayer} class=${match.classEquals} subclass=${match.subclassEquals}`;
+  }
+  const parts: string[] = [];
+  if (match.classEquals) {
+    parts.push(`${match.sourceLayer} class=${match.classEquals}`);
+  }
+  if (match.subclassEquals) {
+    parts.push(`${match.sourceLayer} subclass=${match.subclassEquals}`);
+  }
+  if (match.subclassIn) {
+    parts.push(
+      ...match.subclassIn.map(
+        (subclass) => `${match.sourceLayer} subclass=${subclass}`
+      )
+    );
+  }
+  if (match.category === "open-land") {
+    parts.push(
+      `（subclass=${OFM_OPEN_LAND_EXCLUDED_SUBCLASSES.join(", ")} を除く）`
+    );
+  }
+  return parts.join("\n");
 }
 
 export function classifyOfmLandcoverFeature(
@@ -48,28 +159,9 @@ export function classifyOfmLandcoverFeature(
   const p = propsOf(properties);
   const cls = String(p.class ?? "");
   const sub = String(p.subclass ?? "");
-
-  if (sourceLayer === "landuse") {
-    if (cls === "pitch") return "pitch";
-    if (cls === "track") return "track";
-    return null;
+  for (const match of OFM_LANDCOVER_MATCHES) {
+    if (matchOfmLandcover(match, sourceLayer, cls, sub)) return match.category;
   }
-
-  if (CULTIVATED_SUBCLASSES.has(sub)) return "cultivated";
-  if (sub === "orchard") return "orchard";
-  if (sub === "vineyard") return "vineyard";
-  if (cls === "wetland") return "marsh";
-  if (cls === "sand") return "sandy";
-  if (cls === "rock" && sub === "scree") return "boulder";
-  if (sub === "bare_rock") return "bare-rock";
-  if (sub === "shrubbery") return "shrubbery";
-  if (sub === "scrub") return "scrub";
-  if (cls === "wood") return "forest";
-  if (ROUGH_OPEN_SUBCLASSES.has(sub)) return "rough-open";
-  if (cls === "grass" && !OPEN_LAND_EXCLUDED_SUBCLASSES.has(sub)) {
-    return "open-land";
-  }
-
   return null;
 }
 
