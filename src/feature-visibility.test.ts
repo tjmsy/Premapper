@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   defaultFeatureVisibility,
   FEATURE_VISIBILITY_ITEMS,
+  FEATURE_VISIBILITY_SOURCES,
+  featureVisibilityClassificationsForSource,
+  featureVisibilityItemsForSource,
   isOfmLandcoverFeatureVisible,
   isOptbvFeatureVisible,
   filterBasemapFeaturesByKind,
@@ -41,6 +44,28 @@ describe("feature visibility catalog", () => {
       FEATURE_VISIBILITY_ITEMS.length
     );
     expect(Object.values(visibility).every(Boolean)).toBe(true);
+  });
+
+  it("orders each source by ISOM classification and code", () => {
+    for (const source of FEATURE_VISIBILITY_SOURCES) {
+      const items = featureVisibilityItemsForSource(source.id);
+      const codes = items.map((item) => item.isomCode);
+      expect(codes).toEqual([...codes].sort((a, b) => a - b));
+      const groupedIds = featureVisibilityClassificationsForSource(
+        source.id
+      ).flatMap((group) => group.items.map((item) => item.id));
+      expect(groupedIds).toEqual(items.map((item) => item.id));
+    }
+    expect(
+      featureVisibilityClassificationsForSource("optbv").map(
+        (group) => group.classification.label
+      )
+    ).toEqual(["地形", "岩と崖", "水と湿地", "人工特徴物"]);
+    expect(
+      featureVisibilityClassificationsForSource("ofm").map(
+        (group) => group.classification.label
+      )
+    ).toEqual(["岩と崖", "水と湿地", "植生", "人工特徴物", "その他"]);
   });
 
   it("maps every catalog item to existing preview layers", () => {

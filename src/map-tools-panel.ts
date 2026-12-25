@@ -16,7 +16,7 @@ import {
 import type { MapExportFormat } from "./map-specification";
 import {
   FEATURE_VISIBILITY_SOURCES,
-  featureVisibilityItemsForSource,
+  featureVisibilityClassificationsForSource,
 } from "./feature-visibility";
 
 function requiredElement<T extends Element>(
@@ -116,13 +116,21 @@ export function createMapToolsPanel(): MapToolsPanelElements {
                 (source) => `
               <fieldset class="feature-visibility-group">
                 <legend>${source.label}</legend>
-                ${featureVisibilityItemsForSource(source.id)
+                ${featureVisibilityClassificationsForSource(source.id)
                   .map(
-                    (item) => `
-                <label class="feature-visibility-toggle">
-                  <input type="checkbox" data-feature-id="${item.id}" checked />
-                  <span>${item.label}</span>
-                </label>`
+                    (group) => `
+                <div class="feature-visibility-class">
+                  <p class="feature-visibility-class-label">${group.classification.label}</p>
+                  ${group.items
+                    .map(
+                      (item) => `
+                  <label class="feature-visibility-toggle">
+                    <input type="checkbox" data-feature-id="${item.id}" checked />
+                    <span>${item.label}</span>
+                  </label>`
+                    )
+                    .join("")}
+                </div>`
                   )
                   .join("")}
               </fieldset>`

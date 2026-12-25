@@ -72,7 +72,22 @@ export type FeatureVisibilityItem = {
   id: FeatureVisibilityId;
   source: FeatureVisibilitySourceId;
   label: string;
+  isomCode: number;
   previewLayerIds: readonly string[];
+};
+
+export type FeatureVisibilityClassification = {
+  id: number;
+  label: string;
+};
+
+const ISOM_CLASSIFICATIONS: Record<number, string> = {
+  1: "地形",
+  2: "岩と崖",
+  3: "水と湿地",
+  4: "植生",
+  5: "人工特徴物",
+  8: "その他",
 };
 
 export type FeatureVisibilityState = Record<FeatureVisibilityId, boolean>;
@@ -91,36 +106,56 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
     id: "contours",
     source: "dem",
     label: "主曲線",
+    isomCode: 101,
     previewLayerIds: [CONTOUR_LINE_LAYER_ID],
   },
   {
     id: "index-contours",
     source: "dem",
     label: "計曲線",
+    isomCode: 102,
     previewLayerIds: [INDEX_CONTOUR_LINE_LAYER_ID],
   },
   {
     id: "formlines",
     source: "dem",
     label: "補助曲線",
+    isomCode: 103,
     previewLayerIds: [FORM_LINE_LAYER_ID],
   },
   {
-    id: "building",
+    id: "earth-bank",
     source: "optbv",
-    label: "建物",
-    previewLayerIds: ["optbv-building-fill"],
+    label: "土崖",
+    isomCode: 104.3,
+    previewLayerIds: ["optbv-earth-bank-tag"],
   },
   {
-    id: "canopy",
+    id: "impassable-cliff",
     source: "optbv",
-    label: "上屋",
-    previewLayerIds: ["optbv-canopy-fill"],
+    label: "通行不能の崖",
+    isomCode: 201.4,
+    previewLayerIds: ["optbv-rock-face-tag"],
+  },
+  {
+    id: "passable-rock-face",
+    source: "optbv",
+    label: "通行可能な岩壁",
+    isomCode: 202.2,
+    previewLayerIds: ["optbv-rock-tag"],
+  },
+  {
+    id: "optbv-sandy",
+    source: "optbv",
+    label: "砂地",
+    isomCode: 213,
+    previewLayerIds: ["optbv-sandy-ground-fill"],
   },
   {
     id: "uncrossable-water",
     source: "optbv",
     label: "渡れない水域",
+    isomCode: 301,
     previewLayerIds: [
       "optbv-uncrossable-water-fill",
       "optbv-uncrossable-bank",
@@ -131,24 +166,28 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
     id: "small-watercourse",
     source: "optbv",
     label: "小川",
+    isomCode: 305,
     previewLayerIds: ["optbv-small-watercourse"],
   },
   {
     id: "minor-watercourse",
     source: "optbv",
     label: "細い水路",
+    isomCode: 306,
     previewLayerIds: ["optbv-minor-watercourse"],
   },
   {
-    id: "bridge",
+    id: "optbv-marsh",
     source: "optbv",
-    label: "橋",
-    previewLayerIds: ["optbv-bridge"],
+    label: "湿地",
+    isomCode: 307.1,
+    previewLayerIds: ["optbv-marsh-fill"],
   },
   {
     id: "road",
     source: "optbv",
     label: "道路",
+    isomCode: 502,
     previewLayerIds: [
       ...ISSPROM_ROAD_PREVIEW_LAYER_IDS,
       ...ISOM_ROAD_PREVIEW_LAYER_IDS,
@@ -158,18 +197,14 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
     id: "footpath",
     source: "optbv",
     label: "小径",
+    isomCode: 506,
     previewLayerIds: ["optbv-footpath"],
-  },
-  {
-    id: "stairway",
-    source: "optbv",
-    label: "階段",
-    previewLayerIds: ["optbv-stairway"],
   },
   {
     id: "railway",
     source: "optbv",
     label: "鉄道",
+    isomCode: 509,
     previewLayerIds: [
       "optbv-railway-casing-railtrcl",
       "optbv-railway-railtrcl",
@@ -181,12 +216,14 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
     id: "tramway",
     source: "optbv",
     label: "路面電車",
+    isomCode: 509,
     previewLayerIds: ["optbv-tramway-railtrcl", "optbv-tramway-railcl"],
   },
   {
     id: "power-line",
     source: "optbv",
     label: "送電線・索道",
+    isomCode: 510,
     previewLayerIds: [
       "optbv-power-line-railtrcl",
       "optbv-power-line",
@@ -194,124 +231,137 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
     ],
   },
   {
+    id: "bridge",
+    source: "optbv",
+    label: "橋",
+    isomCode: 512,
+    previewLayerIds: ["optbv-bridge"],
+  },
+  {
+    id: "building",
+    source: "optbv",
+    label: "建物",
+    isomCode: 521,
+    previewLayerIds: ["optbv-building-fill"],
+  },
+  {
+    id: "canopy",
+    source: "optbv",
+    label: "上屋",
+    isomCode: 522.1,
+    previewLayerIds: ["optbv-canopy-fill"],
+  },
+  {
     id: "prominent-line",
     source: "optbv",
     label: "特徴的な線",
+    isomCode: 528,
     previewLayerIds: ["optbv-prominent-line"],
   },
   {
-    id: "optbv-marsh",
+    id: "stairway",
     source: "optbv",
-    label: "湿地",
-    previewLayerIds: ["optbv-marsh-fill"],
-  },
-  {
-    id: "optbv-sandy",
-    source: "optbv",
-    label: "砂地",
-    previewLayerIds: ["optbv-sandy-ground-fill"],
-  },
-  {
-    id: "earth-bank",
-    source: "optbv",
-    label: "土崖",
-    previewLayerIds: ["optbv-earth-bank-tag"],
-  },
-  {
-    id: "impassable-cliff",
-    source: "optbv",
-    label: "通行不能の崖",
-    previewLayerIds: ["optbv-rock-face-tag"],
-  },
-  {
-    id: "passable-rock-face",
-    source: "optbv",
-    label: "通行可能な岩壁",
-    previewLayerIds: ["optbv-rock-tag"],
-  },
-  {
-    id: "park",
-    source: "ofm",
-    label: "公園",
-    previewLayerIds: ["ofm-801-park-landcover", "ofm-801-park-landuse"],
-  },
-  {
-    id: "forest",
-    source: "ofm",
-    label: "森林",
-    previewLayerIds: ["ofm-405-forest"],
-  },
-  {
-    id: "open-land",
-    source: "ofm",
-    label: "開けた土地",
-    previewLayerIds: ["ofm-401-open-land"],
-  },
-  {
-    id: "rough-open",
-    source: "ofm",
-    label: "荒地",
-    previewLayerIds: ["ofm-403-rough-open"],
-  },
-  {
-    id: "scrub",
-    source: "ofm",
-    label: "やぶ",
-    previewLayerIds: ["ofm-scrub"],
-  },
-  {
-    id: "ofm-sandy",
-    source: "ofm",
-    label: "砂地",
-    previewLayerIds: ["ofm-213-sandy"],
+    label: "階段",
+    isomCode: 532,
+    previewLayerIds: ["optbv-stairway"],
   },
   {
     id: "boulder",
     source: "ofm",
     label: "岩塊地",
+    isomCode: 208,
     previewLayerIds: ["ofm-208-boulder"],
+  },
+  {
+    id: "ofm-sandy",
+    source: "ofm",
+    label: "砂地",
+    isomCode: 213,
+    previewLayerIds: ["ofm-213-sandy"],
   },
   {
     id: "bare-rock",
     source: "ofm",
     label: "露岩",
+    isomCode: 214,
     previewLayerIds: ["ofm-214-bare-rock"],
   },
   {
     id: "ofm-marsh",
     source: "ofm",
     label: "湿地",
+    isomCode: 307.1,
     previewLayerIds: ["ofm-307-marsh"],
+  },
+  {
+    id: "open-land",
+    source: "ofm",
+    label: "開けた土地",
+    isomCode: 401,
+    previewLayerIds: ["ofm-401-open-land"],
+  },
+  {
+    id: "scrub",
+    source: "ofm",
+    label: "やぶ",
+    isomCode: 402.1,
+    previewLayerIds: ["ofm-scrub"],
+  },
+  {
+    id: "rough-open",
+    source: "ofm",
+    label: "荒地",
+    isomCode: 403,
+    previewLayerIds: ["ofm-403-rough-open"],
+  },
+  {
+    id: "forest",
+    source: "ofm",
+    label: "森林",
+    isomCode: 405,
+    previewLayerIds: ["ofm-405-forest"],
+  },
+  {
+    id: "shrubbery",
+    source: "ofm",
+    label: "通行困難な植生",
+    isomCode: 408,
+    previewLayerIds: ["ofm-410-vegetation-fight"],
   },
   {
     id: "cultivated",
     source: "ofm",
     label: "耕作地",
+    isomCode: 412,
     previewLayerIds: ["ofm-412-cultivated"],
   },
   {
     id: "orchard",
     source: "ofm",
     label: "果樹園",
+    isomCode: 413,
     previewLayerIds: ["ofm-413-orchard"],
-  },
-  {
-    id: "shrubbery",
-    source: "ofm",
-    label: "通行困難な植生",
-    previewLayerIds: ["ofm-410-vegetation-fight"],
   },
   {
     id: "pitch",
     source: "ofm",
     label: "競技場",
+    isomCode: 501.1,
     previewLayerIds: ["ofm-501-pitch"],
   },
   {
     id: "track",
     source: "ofm",
     label: "トラック",
+    isomCode: 501.1,
     previewLayerIds: ["ofm-501-track"],
+  },
+  {
+    id: "park",
+    source: "ofm",
+    label: "公園",
+    isomCode: 801,
+    previewLayerIds: ["ofm-801-park-landcover", "ofm-801-park-landuse"],
   },
 ];
 
@@ -363,10 +413,44 @@ export function defaultFeatureVisibility(): FeatureVisibilityState {
   ) as FeatureVisibilityState;
 }
 
+export function isomClassificationForCode(
+  isomCode: number
+): FeatureVisibilityClassification {
+  const id = Math.floor(isomCode / 100);
+  return {
+    id,
+    label: ISOM_CLASSIFICATIONS[id] ?? "その他",
+  };
+}
+
 export function featureVisibilityItemsForSource(
   source: FeatureVisibilitySourceId
 ): FeatureVisibilityItem[] {
-  return FEATURE_VISIBILITY_ITEMS.filter((item) => item.source === source);
+  return FEATURE_VISIBILITY_ITEMS.filter((item) => item.source === source).sort(
+    (a, b) => a.isomCode - b.isomCode
+  );
+}
+
+export function featureVisibilityClassificationsForSource(
+  source: FeatureVisibilitySourceId
+): {
+  classification: FeatureVisibilityClassification;
+  items: FeatureVisibilityItem[];
+}[] {
+  const groups: {
+    classification: FeatureVisibilityClassification;
+    items: FeatureVisibilityItem[];
+  }[] = [];
+  for (const item of featureVisibilityItemsForSource(source)) {
+    const classification = isomClassificationForCode(item.isomCode);
+    const current = groups.at(-1);
+    if (current?.classification.id === classification.id) {
+      current.items.push(item);
+    } else {
+      groups.push({ classification, items: [item] });
+    }
+  }
+  return groups;
 }
 
 export function isFeatureVisible(
