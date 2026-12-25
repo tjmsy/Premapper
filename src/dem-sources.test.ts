@@ -37,6 +37,6 @@ describe("demAttributionHtml", () => {
   it("includes label and url", () => {
     const html = demAttributionHtml(demCatalogEntry("mapterhorn"));
     expect(html).toContain("Mapterhorn");
-    expect(html).toContain("https://mapterhorn.com/data-access/");
+    expect(html).toContain("https://mapterhorn.com/attribution/");
   });
 });

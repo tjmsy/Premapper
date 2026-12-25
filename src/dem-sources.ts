@@ -29,6 +29,7 @@ export const DEM_CATALOG: DemCatalogEntry[] = [
     url: "https://tiles.gsj.jp/tiles/elev2/mixed/{z}/{x}/{y}.webp",
     encoding: "gsi",
     maxzoom: 18,
+    sparse: true,
   },
   {
     id: "gsi-dem1a",
@@ -39,6 +40,7 @@ export const DEM_CATALOG: DemCatalogEntry[] = [
     url: "https://cyberjapandata.gsi.go.jp/xyz/dem1a_png/{z}/{x}/{y}.png",
     encoding: "gsi",
     maxzoom: 17,
+    sparse: true,
   },
   {
     id: "gsi-dem5a",
@@ -49,6 +51,7 @@ export const DEM_CATALOG: DemCatalogEntry[] = [
     url: "https://cyberjapandata.gsi.go.jp/xyz/dem5a_png/{z}/{x}/{y}.png",
     encoding: "gsi",
     maxzoom: 15,
+    sparse: true,
   },
   {
     id: "gsi-dem5b",
@@ -59,6 +62,7 @@ export const DEM_CATALOG: DemCatalogEntry[] = [
     url: "https://cyberjapandata.gsi.go.jp/xyz/dem5b_png/{z}/{x}/{y}.png",
     encoding: "gsi",
     maxzoom: 15,
+    sparse: true,
   },
   {
     id: "gsi-dem5c",
@@ -69,15 +73,16 @@ export const DEM_CATALOG: DemCatalogEntry[] = [
     url: "https://cyberjapandata.gsi.go.jp/xyz/dem5c_png/{z}/{x}/{y}.png",
     encoding: "gsi",
     maxzoom: 15,
+    sparse: true,
   },
   {
     id: "mapterhorn",
     label: "Mapterhorn",
     attributionLabel: "Mapterhorn",
-    attributionUrl: "https://mapterhorn.com/data-access/",
+    attributionUrl: "https://mapterhorn.com/attribution/",
     url: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
     encoding: "terrarium",
-    maxzoom: 17,
+    maxzoom: 16,
     sparse: true,
   },
 ];

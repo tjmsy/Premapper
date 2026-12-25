@@ -64,7 +64,7 @@ npm run build
 
 - 背景地図・植生: [OpenFreeMap](https://openfreemap.org/)
 - 最適化ベクトルタイル（地物）: [国土地理院](https://github.com/gsi-cyberjapan/optimal_bvmap)
-- 標高: [産総研シームレス標高タイル](https://tiles.gsj.jp/tiles/elev2/index.html#h_mixed)、[国土地理院 標高タイル](https://maps.gsi.go.jp/development/ichiran.html#dem)、[Mapterhorn](https://mapterhorn.com/data-access/)
+- 標高: [産総研シームレス標高タイル](https://tiles.gsj.jp/tiles/elev2/index.html#h_mixed)、[国土地理院 標高タイル](https://maps.gsi.go.jp/development/ichiran.html#dem)、[Mapterhorn](https://mapterhorn.com/attribution/)
 - 磁気偏角: 国土地理院の磁気図、または世界磁気モデル。出典リンクはアプリ内に表示されます。
 
 ## ライセンス
