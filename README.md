@@ -51,6 +51,12 @@ npm run build
 
 ビルド結果のプレビューは `npm run preview` で起動できます。
 
+### GitHub Pages
+
+`main` への push で [.github/workflows/pages.yml](.github/workflows/pages.yml) がビルドし、GitHub Pages に公開します。初回はリポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** に設定してください。
+
+公開 URL の例: https://tjmsy.github.io/Premapper/
+
 ## データと帰属表示
 
 アプリは外部の地図・標高データを読み込みます。利用条件は各提供元で確認してください。対象は日本国内です。
