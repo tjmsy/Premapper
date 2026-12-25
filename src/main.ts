@@ -99,7 +99,7 @@ import {
   applyFeatureVisibility,
   defaultFeatureVisibility,
   filterBasemapFeaturesByKind,
-  type FeatureVisibilityId,
+  isFeatureVisibilityId,
   type FeatureVisibilityState,
 } from "./feature-visibility";
 import { ExportExtentOverlay } from "./export-extent-overlay";
@@ -225,8 +225,8 @@ let featureVisibility: FeatureVisibilityState = defaultFeatureVisibility();
 function readFeatureVisibilityFromPanel(): FeatureVisibilityState {
   const next = defaultFeatureVisibility();
   for (const input of panel.featureVisibilityToggles) {
-    const id = input.dataset.featureId as FeatureVisibilityId | undefined;
-    if (!id) continue;
+    const id = input.dataset.featureId;
+    if (!isFeatureVisibilityId(id)) continue;
     next[id] = input.checked;
   }
   return next;
@@ -244,16 +244,25 @@ const omsSymbolCatalogs = new Map<
 
 async function syncFeatureVisibilityOmsLabels(): Promise<void> {
   const specification = mapSpecification;
-  let catalog = omsSymbolCatalogs.get(specification);
-  if (!catalog) {
-    const xml = await fetchMapTemplateXml(
-      MAP_SPECIFICATIONS[specification].omsTemplateUrl
+  try {
+    let catalog = omsSymbolCatalogs.get(specification);
+    if (!catalog) {
+      const xml = await fetchMapTemplateXml(
+        MAP_SPECIFICATIONS[specification].omsTemplateUrl
+      );
+      catalog = omsSymbolCatalogFromTemplate(xml);
+      omsSymbolCatalogs.set(specification, catalog);
+    }
+    if (specification !== mapSpecification) return;
+    updateFeatureVisibilityOmsLabels(panel.root, specification, catalog);
+  } catch (error) {
+    if (specification !== mapSpecification) return;
+    const detail = error instanceof Error ? error.message : String(error);
+    setGenerationStatus(
+      `OMS 記号名を読み込めませんでした（${detail}）`,
+      "error"
     );
-    catalog = omsSymbolCatalogFromTemplate(xml);
-    omsSymbolCatalogs.set(specification, catalog);
   }
-  if (specification !== mapSpecification) return;
-  updateFeatureVisibilityOmsLabels(panel.root, specification, catalog);
 }
 void syncFeatureVisibilityOmsLabels();
 let steepnessTimer: ReturnType<typeof setTimeout> | null = null;

@@ -10,6 +10,7 @@ import {
   isOfmLandcoverFeatureVisible,
   isOptbvFeatureVisible,
   filterBasemapFeaturesByKind,
+  isFeatureVisibilityId,
   ofmLandcoverFeatureVisibilityId,
   omsSymbolsForFeatureVisibility,
   optbvFeatureVisibilityId,
@@ -48,6 +49,8 @@ describe("feature visibility catalog", () => {
       FEATURE_VISIBILITY_ITEMS.length
     );
     expect(Object.values(visibility).every(Boolean)).toBe(true);
+    expect(isFeatureVisibilityId("building")).toBe(true);
+    expect(isFeatureVisibilityId("not-a-feature")).toBe(false);
   });
 
   it("orders each source by ISOM classification and code", () => {

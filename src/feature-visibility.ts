@@ -469,6 +469,16 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   },
 ];
 
+const FEATURE_VISIBILITY_IDS = new Set<string>(
+  FEATURE_VISIBILITY_ITEMS.map((item) => item.id)
+);
+
+export function isFeatureVisibilityId(
+  id: string | undefined
+): id is FeatureVisibilityId {
+  return id != null && FEATURE_VISIBILITY_IDS.has(id);
+}
+
 const OFM_CATEGORIES_BY_FEATURE_ID: Partial<
   Record<FeatureVisibilityId, readonly OfmLandcoverCategory[]>
 > = {

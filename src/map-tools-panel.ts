@@ -17,6 +17,7 @@ import type { MapExportFormat, MapSpecificationId } from "./map-specification";
 import {
   FEATURE_VISIBILITY_SOURCES,
   featureVisibilityClassificationsForSource,
+  isFeatureVisibilityId,
   omsSymbolsForFeatureVisibility,
 } from "./feature-visibility";
 import type { OmsSymbolLabel } from "./export/omap/oms-symbols";
@@ -30,9 +31,9 @@ export function updateFeatureVisibilityOmsLabels(
     "[data-feature-oms]"
   )) {
     const id = element.dataset.featureOms;
-    if (!id) continue;
+    if (!isFeatureVisibilityId(id)) continue;
     element.textContent = omsSymbolsForFeatureVisibility(
-      id as Parameters<typeof omsSymbolsForFeatureVisibility>[0],
+      id,
       specification,
       catalog
     )
