@@ -134,10 +134,8 @@ import {
   type DemCatalogId,
 } from "./dem-sources";
 import {
-  magneticDeclinationAttributionHtml,
   magneticDeclinationAttributionLink,
   optimalBvmapAttributionHtml,
-  setMapSourceAttribution,
 } from "./map-attributions";
 
 setWorkerUrl(workerUrl);
@@ -382,15 +380,6 @@ function updatePanelAttributionUi(): void {
   magneticAttributionLink.textContent = magnetic.label;
 }
 
-function syncMagneticNorthSourceAttribution(): void {
-  if (!mapLoaded) return;
-  setMapSourceAttribution(
-    map,
-    MAGNETIC_NORTH_LINE_SOURCE_ID,
-    magneticDeclinationAttributionHtml(selectedDeclinationSource())
-  );
-}
-
 function addContourLayers(): void {
   if (map.getLayer(FORM_LINE_LAYER_ID)) map.removeLayer(FORM_LINE_LAYER_ID);
   if (map.getLayer(INDEX_CONTOUR_LINE_LAYER_ID)) {
@@ -502,9 +491,6 @@ map.on("load", () => {
   map.addSource(MAGNETIC_NORTH_LINE_SOURCE_ID, {
     type: "geojson",
     data: EMPTY_MAGNETIC_NORTH_LINES,
-    attribution: magneticDeclinationAttributionHtml(
-      selectedDeclinationSource()
-    ),
   });
   addOfmLandcoverPreviewLayers(map, undefined, mapSpecification);
   addIsspromBasemapLayers(map);
@@ -681,7 +667,6 @@ magneticNorthLinesToggle.addEventListener("change", () => {
 
 declinationSourceSelect.addEventListener("change", () => {
   updatePanelAttributionUi();
-  syncMagneticNorthSourceAttribution();
 });
 
 function updateMagneticNorthLines(): void {

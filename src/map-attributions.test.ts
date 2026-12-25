@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  magneticDeclinationAttributionHtml,
   magneticDeclinationAttributionLink,
   OPENSTREETMAP_OPENFREEMAP_ATTRIBUTION,
   optimalBvmapAttributionHtml,
@@ -19,14 +18,6 @@ describe("magneticDeclinationAttributionLink", () => {
   it("links WMM to NOAA", () => {
     expect(magneticDeclinationAttributionLink("wmm").url).toContain(
       "ncei.noaa.gov"
-    );
-  });
-});
-
-describe("magneticDeclinationAttributionHtml", () => {
-  it("embeds label in anchor", () => {
-    expect(magneticDeclinationAttributionHtml("gsi-grid")).toContain(
-      "偏角一覧"
     );
   });
 });

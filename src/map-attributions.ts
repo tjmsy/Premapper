@@ -1,4 +1,3 @@
-import type { Map as MaplibreMap } from "maplibre-gl";
 import type { MagneticDeclinationSourceId } from "./export/omap/declination-source";
 
 export const OPTIMAL_BVMAP_ATTRIBUTION = {
@@ -41,29 +40,4 @@ export function magneticDeclinationAttributionLink(
     label: "国土地理院 磁気図 2020.0（偏角）",
     url: "https://www.gsi.go.jp/buturisokuchi/menu03_magnetic_chart.html",
   };
-}
-
-export function magneticDeclinationAttributionHtml(
-  source: MagneticDeclinationSourceId
-): string {
-  const { label, url } = magneticDeclinationAttributionLink(source);
-  return `<a href='${url}' target='_blank'>${label}</a>`;
-}
-
-type SourceWithAttribution = { attribution?: string };
-
-export function setMapSourceAttribution(
-  map: MaplibreMap,
-  sourceId: string,
-  attributionHtml: string
-): void {
-  const source = map.getSource(sourceId) as SourceWithAttribution | undefined;
-  if (!source) return;
-  source.attribution = attributionHtml;
-  map.fire("sourcedata", {
-    dataType: "source",
-    sourceDataType: "metadata",
-    sourceId,
-    isSourceLoaded: true,
-  });
 }
