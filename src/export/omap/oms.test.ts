@@ -176,6 +176,18 @@ describe("OMS export", () => {
     expect(isOmsAreaSymbol(symbolTypes, "issprom", 113)).toBe(false);
   });
 
+  it("maps ISOM boulder, bare rock and scrub to the matching OMS codes", () => {
+    expect(isomTemplate).toContain(
+      `<symbol type="4" id="${OMS_SYMBOL_BY_OMAP_ID.isom[43]}" oms_symbol_id="59" code="208"`
+    );
+    expect(isomTemplate).toContain(
+      `<symbol type="4" id="${OMS_SYMBOL_BY_OMAP_ID.isom[52]}" oms_symbol_id="70" code="214"`
+    );
+    expect(isomTemplate).toContain(
+      `<symbol type="4" id="${OMS_SYMBOL_BY_OMAP_ID.isom[81]}" oms_symbol_id="99" code="402.1"`
+    );
+  });
+
   it.each([
     ["isom", isomTemplate],
     ["issprom", isspromTemplate],
