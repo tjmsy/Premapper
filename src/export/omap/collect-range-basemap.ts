@@ -4,7 +4,7 @@ import {
 } from "../../map-specification";
 import type { Feature, FeatureCollection } from "geojson";
 import { GSI_OPTIMAL_BVMAP_PMTILES } from "optbv-roadpolylgon";
-import { runRoadSurfaceWorker } from "../road-surface-worker-client";
+import { runRangeBasemapWorker } from "../road-surface-worker-client";
 import { extentBbox, type ExportExtent } from "../../export-extent";
 import {
   collectContourTilesForBbox,
@@ -14,7 +14,7 @@ import {
 import type { FeaturesByKind } from "./build";
 import { viewBboxesFromClipBbox } from "./collect-optbv-basemap";
 import { fetchOfmLandcoverAndParkForBbox } from "../ofm/collect-ofm-landcover";
-import { fetchOptbvGeoFeaturesForOmap, OPTBV_FETCH_ZOOM } from "./optbv-layers";
+import { OPTBV_FETCH_ZOOM, OPTBV_OMAP_LAYER_NAMES } from "./optbv-layers";
 
 export type RangeBasemapCollectResult =
   | {
@@ -47,24 +47,33 @@ export async function collectRangeBasemap(
   const fetchBoxes = viewBboxesFromClipBbox(clipToBbox);
 
   try {
-    const [contourTiles, road, optbvFeatures, ofmAreas] = await Promise.all([
+    const [contourTiles, optbvAndRoad, ofmAreas] = await Promise.all([
       collectContourTilesForBbox(contourSource, bbox, contourOptions),
-      MAP_SPECIFICATIONS[specification].roadSurface
-        ? runRoadSurfaceWorker({
-            bbox: fetchBoxes.bbox,
-            clipToBbox: [...fetchBoxes.clipToBbox],
-            pmtilesUrl: GSI_OPTIMAL_BVMAP_PMTILES,
-            zoom: OPTBV_FETCH_ZOOM,
-            includeArtifacts: false,
-            includeInputEdges: true,
-          })
-        : Promise.resolve(null),
-      fetchOptbvGeoFeaturesForOmap(fetchBoxes),
+      runRangeBasemapWorker(
+        {
+          bbox: fetchBoxes.bbox,
+          clipToBbox: [...fetchBoxes.clipToBbox],
+          pmtilesUrl: GSI_OPTIMAL_BVMAP_PMTILES,
+          zoom: OPTBV_FETCH_ZOOM,
+          layers: [...OPTBV_OMAP_LAYER_NAMES],
+        },
+        MAP_SPECIFICATIONS[specification].roadSurface
+          ? {
+              bbox: fetchBoxes.bbox,
+              clipToBbox: [...fetchBoxes.clipToBbox],
+              pmtilesUrl: GSI_OPTIMAL_BVMAP_PMTILES,
+              zoom: OPTBV_FETCH_ZOOM,
+              includeArtifacts: false,
+              includeInputEdges: true,
+            }
+          : undefined
+      ),
       fetchOfmLandcoverAndParkForBbox({
         bbox: fetchBoxes.bbox,
         clipToBbox: fetchBoxes.clipToBbox,
       }),
     ]);
+    const { optbvFeatures, road } = optbvAndRoad;
     const ofmLandcoverFeatures = ofmAreas.landcover;
     const ofmParkFeatures = ofmAreas.park;
 
