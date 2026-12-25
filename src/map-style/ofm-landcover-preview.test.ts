@@ -4,6 +4,12 @@ import {
   previewMinZoomForSpecification,
 } from "../export/basemap-zoom";
 import {
+  OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
+  OFM_ORCHARD_SUBCLASSES,
+  OFM_PARK_LANDCOVER_SUBCLASSES,
+  OFM_PARK_LANDUSE_CLASSES,
+} from "../export/ofm/landcover-constants";
+import {
   OPENFREEMAP_VECTOR_SOURCE_ID,
   ofmLandcoverPreviewLayers,
   ofmOliveBackgroundLayer,
@@ -46,10 +52,46 @@ describe("ofmLandcoverPreviewLayers", () => {
     expect(layers[1]?.id).toBe("ofm-801-park-landuse");
     expect(layers[0]?.paint?.["fill-color"]).toBe("#FFFFFF");
     expect(layers[1]?.["source-layer"]).toBe("landuse");
+    expect(layers[0]?.filter).toEqual([
+      "any",
+      ["==", ["get", "class"], "park"],
+      [
+        "in",
+        ["get", "subclass"],
+        ["literal", [...OFM_PARK_LANDCOVER_SUBCLASSES]],
+      ],
+    ]);
+    expect(layers[1]?.filter).toEqual([
+      "in",
+      ["get", "class"],
+      ["literal", [...OFM_PARK_LANDUSE_CLASSES]],
+    ]);
     expect(ofmOliveBackgroundLayer().paint?.["background-color"]).toBe(
       ISSPROM_PREVIEW_COLOR.outOfBounds
     );
     expect(ofmOliveBackgroundLayer().minzoom).toBe(MIN_OMAP_OPTBV_ZOOM);
+  });
+
+  it("builds open-land and orchard filters from shared class lists", () => {
+    const openLand = layers.find((layer) => layer.id === "ofm-401-open-land");
+    expect(openLand?.filter).toEqual([
+      "all",
+      ["==", ["get", "class"], "grass"],
+      [
+        "!",
+        [
+          "in",
+          ["get", "subclass"],
+          ["literal", [...OFM_OPEN_LAND_EXCLUDED_SUBCLASSES]],
+        ],
+      ],
+    ]);
+    const orchard = layers.find((layer) => layer.id === "ofm-413-orchard");
+    expect(orchard?.filter).toEqual([
+      "in",
+      ["get", "subclass"],
+      ["literal", [...OFM_ORCHARD_SUBCLASSES]],
+    ]);
   });
 
   it("includes pitch and track landuse fills", () => {

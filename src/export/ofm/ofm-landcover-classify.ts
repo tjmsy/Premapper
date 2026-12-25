@@ -2,6 +2,8 @@ import type { MapSpecificationId } from "../../map-specification";
 import {
   OFM_CULTIVATED_SUBCLASSES,
   OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
+  OFM_PARK_LANDCOVER_SUBCLASSES,
+  OFM_PARK_LANDUSE_CLASSES,
   OFM_ROUGH_OPEN_SUBCLASSES,
 } from "./landcover-constants";
 
@@ -23,10 +25,15 @@ export type OfmLandcoverCategory =
   | "rough-open"
   | "open-land";
 
+const CULTIVATED_SUBCLASSES = new Set<string>(OFM_CULTIVATED_SUBCLASSES);
 const ROUGH_OPEN_SUBCLASSES = new Set<string>(OFM_ROUGH_OPEN_SUBCLASSES);
 const OPEN_LAND_EXCLUDED_SUBCLASSES = new Set<string>(
   OFM_OPEN_LAND_EXCLUDED_SUBCLASSES
 );
+const PARK_LANDCOVER_SUBCLASSES = new Set<string>(
+  OFM_PARK_LANDCOVER_SUBCLASSES
+);
+const PARK_LANDUSE_CLASSES = new Set<string>(OFM_PARK_LANDUSE_CLASSES);
 
 function propsOf(
   properties: Record<string, unknown> | null | undefined
@@ -48,13 +55,7 @@ export function classifyOfmLandcoverFeature(
     return null;
   }
 
-  if (
-    OFM_CULTIVATED_SUBCLASSES.includes(
-      sub as (typeof OFM_CULTIVATED_SUBCLASSES)[number]
-    )
-  ) {
-    return "cultivated";
-  }
+  if (CULTIVATED_SUBCLASSES.has(sub)) return "cultivated";
   if (sub === "orchard") return "orchard";
   if (sub === "vineyard") return "vineyard";
   if (cls === "wetland") return "marsh";
@@ -80,10 +81,8 @@ export function isOfmParkFeature(
   const p = propsOf(properties);
   const cls = String(p.class ?? "");
   const sub = String(p.subclass ?? "");
-  if (sourceLayer === "landuse") {
-    return cls === "park" || cls === "playground" || cls === "garden";
-  }
-  return cls === "park" || sub === "park" || sub === "garden";
+  if (sourceLayer === "landuse") return PARK_LANDUSE_CLASSES.has(cls);
+  return cls === "park" || PARK_LANDCOVER_SUBCLASSES.has(sub);
 }
 
 /** ISSprOM / ISOM テンプレートの symbol id（.omap）。複数は下→上の描画順 */

@@ -5,6 +5,10 @@ import {
 import type { MapSpecificationId } from "../map-specification";
 import {
   OFM_CULTIVATED_SUBCLASSES,
+  OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
+  OFM_ORCHARD_SUBCLASSES,
+  OFM_PARK_LANDCOVER_SUBCLASSES,
+  OFM_PARK_LANDUSE_CLASSES,
   OFM_ROUGH_OPEN_SUBCLASSES,
   OPENFREEMAP_VECTOR_SOURCE_ID,
 } from "../export/ofm/landcover-constants";
@@ -76,16 +80,15 @@ export function ofmLandcoverPreviewLayers(
 ): FillLayerSpecification[] {
   const openLandFilter: FilterSpecification = [
     "all",
-    ["in", "class", "grass"],
-    ["!=", "subclass", "golf_course"],
-    ["!=", "subclass", "scrub"],
-    ["!=", "subclass", "park"],
-    ["!=", "subclass", "garden"],
-    ["!=", "subclass", "meadow"],
-    ["!=", "subclass", "grassland"],
-    ["!=", "subclass", "heath"],
-    ["!=", "subclass", "logging"],
-    ["!=", "subclass", "tundra"],
+    ["==", ["get", "class"], "grass"],
+    [
+      "!",
+      [
+        "in",
+        ["get", "subclass"],
+        ["literal", [...OFM_OPEN_LAND_EXCLUDED_SUBCLASSES]],
+      ],
+    ],
   ];
 
   return [
@@ -95,8 +98,11 @@ export function ofmLandcoverPreviewLayers(
       [
         "any",
         ["==", ["get", "class"], "park"],
-        ["==", ["get", "subclass"], "park"],
-        ["==", ["get", "subclass"], "garden"],
+        [
+          "in",
+          ["get", "subclass"],
+          ["literal", [...OFM_PARK_LANDCOVER_SUBCLASSES]],
+        ],
       ],
       { "fill-color": ISSPROM_PREVIEW_COLOR.white },
       minzoom
@@ -104,7 +110,7 @@ export function ofmLandcoverPreviewLayers(
     landcoverFill(
       "ofm-801-park-landuse",
       "landuse",
-      ["in", ["get", "class"], ["literal", ["park", "playground", "garden"]]],
+      ["in", ["get", "class"], ["literal", [...OFM_PARK_LANDUSE_CLASSES]]],
       { "fill-color": ISSPROM_PREVIEW_COLOR.white },
       minzoom
     ),
@@ -178,7 +184,7 @@ export function ofmLandcoverPreviewLayers(
     landcoverFill(
       "ofm-413-orchard",
       "landcover",
-      ["in", ["get", "subclass"], ["literal", ["orchard", "vineyard"]]],
+      ["in", ["get", "subclass"], ["literal", [...OFM_ORCHARD_SUBCLASSES]]],
       { "fill-color": OFM_PREVIEW_COLOR.orchard },
       minzoom
     ),
