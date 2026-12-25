@@ -130,7 +130,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
           <label class="interval-control steepness-control" for="formline-steepness">
             <span>補助曲線の出やすさ（formlineSteepness）</span>
             <span class="steepness-value" id="formline-steepness-value">0.16</span>
-            <input id="formline-steepness" type="range" min="0.01" max="0.50" step="0.01" value="0.16" aria-valuemin="0.01" aria-valuemax="0.50" aria-valuenow="0.16" />
+            <input id="formline-steepness" type="range" min="0.01" max="1.00" step="0.01" value="0.16" aria-valuemin="0.01" aria-valuemax="1.00" aria-valuenow="0.16" />
           </label>
           <details class="feature-visibility-settings">
             <summary>表示する地物の詳細設定</summary>
