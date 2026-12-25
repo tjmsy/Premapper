@@ -217,7 +217,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
           </fieldset>
           <label class="export-control" for="contour-export-zoom">
             <span>等高線取得ズーム</span>
-            <select id="contour-export-zoom" title="地図保存時に等高線タイルを取得するズーム">
+            <select id="contour-export-zoom" title="地図出力時に等高線タイルを取得するズーム">
               ${exportContourZoomLevels()
                 .map(
                   (zoom) =>
@@ -256,7 +256,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
           <span id="export-save-hint" hidden></span>
         </div>
       </div>
-      <button type="button" id="export-save" aria-describedby="generation-status" disabled>地図を保存</button>
+      <button type="button" id="export-save" aria-describedby="generation-status" disabled>地図を出力</button>
       <button id="tools-toggle" class="tools-toggle" type="button" aria-expanded="true" aria-controls="tools-content generation-status export-save" aria-label="パネルを折り畳む" title="パネルを折り畳む">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -267,18 +267,18 @@ export function createMapToolsPanel(): MapToolsPanelElements {
     </footer>
     <dialog class="export-filename-dialog" id="export-filename-dialog" aria-labelledby="export-filename-title">
       <form method="dialog">
-        <h2 id="export-filename-title">地図を保存</h2>
+        <h2 id="export-filename-title">地図を出力</h2>
         <div class="export-filename-field">
           <label for="export-filename">ファイル名</label>
           <div class="export-filename-input-row">
             <input id="export-filename" type="text" required autofocus autocomplete="off" spellcheck="false" aria-describedby="export-filename-extension export-filename-note" />
             <span id="export-filename-extension">.oms</span>
           </div>
-          <p class="export-filename-note" id="export-filename-note"><a href="https://omap.studio/" target="_blank" rel="noopener noreferrer">Omap Studio</a> で開ける .oms として保存します。</p>
+          <p class="export-filename-note" id="export-filename-note"><a href="https://omap.studio/" target="_blank" rel="noopener noreferrer">Omap Studio</a> で開ける .oms として出力します。</p>
         </div>
         <div class="export-filename-actions">
           <button id="export-filename-cancel" type="button">キャンセル</button>
-          <button class="export-filename-confirm" type="submit" value="save">保存</button>
+          <button class="export-filename-confirm" type="submit" value="save">出力</button>
         </div>
       </form>
     </dialog>

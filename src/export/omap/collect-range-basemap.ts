@@ -125,7 +125,7 @@ export async function collectRangeBasemap(
     ) {
       return {
         ok: false,
-        message: "保存できるベース地図データがありません",
+        message: "出力できるベース地図データがありません",
       };
     }
 

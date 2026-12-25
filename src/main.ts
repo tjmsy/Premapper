@@ -779,7 +779,7 @@ function exportZoomRestriction(
 ): string | null {
   const minZoom = specification === "isom" ? 14 : MIN_OMAP_OPTBV_ZOOM;
   return !extent && zoom < minZoom
-    ? `地図データを保存するには、ズーム${minZoom}以上に拡大するか、「範囲選択」で保存範囲を指定してください。`
+    ? `地図データを出力するには、ズーム${minZoom}以上に拡大するか、「範囲選択」で出力範囲を指定してください。`
     : null;
 }
 
@@ -794,7 +794,7 @@ function exportUnavailableReason(): string | null {
   if (!exportExtent && map.isMoving()) return "地図を移動しています…";
   if (autoZoneEpsg === undefined) return "出力CRSを判定しています…";
   if (autoZoneEpsg === null)
-    return "出力CRSを判定できません。保存する地図の位置を確認してください。";
+    return "出力CRSを判定できません。出力する地図の位置を確認してください。";
   return null;
 }
 
@@ -926,7 +926,7 @@ function syncExportExtentControls(): void {
   extentRotationActions.hidden = !hasExtent;
   magneticNorthControl.hidden = !hasExtent;
   magneticNorthHint.hidden = !hasExtent;
-  magneticNorthHint.textContent = `出力範囲の上方向を磁北と仮定し、地上${currentMapSpecification().magneticNorthLineSpacingM} m間隔で線を引きます。プレビューを隠しても保存には含まれます。`;
+  magneticNorthHint.textContent = `出力範囲の上方向を磁北と仮定し、地上${currentMapSpecification().magneticNorthLineSpacingM} m間隔で線を引きます。プレビューを隠しても出力には含まれます。`;
   if (exportExtent)
     extentRotationInput.value = formatMapRotationDeg(exportExtent.rotationDeg);
 }
@@ -1188,7 +1188,7 @@ exportSaveButton.addEventListener("click", async () => {
   } catch (error) {
     console.error("OMap export failed", error);
     setGenerationStatus(
-      error instanceof Error ? error.message : "地図の保存に失敗しました",
+      error instanceof Error ? error.message : "地図の出力に失敗しました",
       "error"
     );
   } finally {
@@ -1305,7 +1305,7 @@ async function saveOmapBasemap(
     setGenerationStatus(
       exportExtent
         ? "出力範囲にベース地物がありません"
-        : "ベース地物がありません。表示範囲の読み込み完了後にもう一度保存してください"
+        : "ベース地物がありません。表示範囲の読み込み完了後にもう一度出力してください"
     );
     return;
   }
@@ -1394,7 +1394,7 @@ async function saveOmapBasemap(
   const totalObjects = totalFeatures + optbvCount + northLineCount;
   const northNote = northLineCount > 0 ? `、磁北線 ${northLineCount} 本` : "";
   setGenerationStatus(
-    `${filename} を保存しました（地物 ${totalObjects} 件、うち OPTBV ${optbvCount} 件${northNote}）`
+    `${filename} を出力しました（地物 ${totalObjects} 件、うち OPTBV ${optbvCount} 件${northNote}）`
   );
 }
 

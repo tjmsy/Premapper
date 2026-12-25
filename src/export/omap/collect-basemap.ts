@@ -40,7 +40,7 @@ export async function collectBasemapFeatures(
       if (isOptionalKind(kind)) continue;
       return {
         ok: false,
-        message: "地図データの準備が完了してから保存してください",
+        message: "地図データの準備が完了してから出力してください",
       };
     }
   }
@@ -57,7 +57,7 @@ export async function collectBasemapFeatures(
   for (const { kind, result: collected } of results) {
     if (!collected.ok) {
       if (isOptionalKind(kind)) continue;
-      if (collected.message === "このレイヤには保存できるデータがありません") {
+      if (collected.message === "このレイヤには出力できるデータがありません") {
         continue;
       }
       return collected;
@@ -74,7 +74,7 @@ export async function collectBasemapFeatures(
   if (totalFeatures === 0 && specification === "issprom") {
     return {
       ok: false,
-      message: "保存できるベース地図データがありません",
+      message: "出力できるベース地図データがありません",
     };
   }
 

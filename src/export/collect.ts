@@ -47,7 +47,7 @@ export async function collectExportFeatures(
   if (!map.getSource(spec.source)) {
     return {
       ok: false,
-      message: "地図データの準備が完了してから保存してください",
+      message: "地図データの準備が完了してから出力してください",
     };
   }
 
@@ -62,7 +62,7 @@ export async function collectExportFeatures(
   if (features.length === 0) {
     return {
       ok: false,
-      message: "このレイヤには保存できるデータがありません",
+      message: "このレイヤには出力できるデータがありません",
     };
   }
 
