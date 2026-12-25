@@ -115,6 +115,18 @@ describe("feature visibility catalog", () => {
     }
   });
 
+  it("labels OPTBV and OFM items with source schema expressions", () => {
+    const labels = Object.fromEntries(
+      FEATURE_VISIBILITY_ITEMS.map((item) => [item.id, item.label])
+    );
+    expect(labels.building).toContain("BldA 3101 普通建物");
+    expect(labels.road).toContain("RdCL 2701 ２条道路中心線 通常部");
+    expect(labels.road).toContain("RdEdg 2201 道路縁 通常部 通常部");
+    expect(labels.forest).toBe("landcover class=wood");
+    expect(labels.pitch).toBe("landuse class=pitch");
+    expect(labels.contours).toBe("主曲線");
+  });
+
   it("maps every catalog item to existing preview layers", () => {
     const catalogLayerIds = FEATURE_VISIBILITY_ITEMS.flatMap(
       (item) => item.previewLayerIds

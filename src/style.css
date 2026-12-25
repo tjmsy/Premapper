@@ -340,6 +340,10 @@ select {
   min-width: 0;
 }
 
+.feature-visibility-source {
+  white-space: pre-line;
+}
+
 .feature-visibility-oms {
   color: var(--muted);
   font-size: 11px;

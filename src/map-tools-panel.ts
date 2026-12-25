@@ -149,7 +149,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
                   <label class="feature-visibility-toggle">
                     <input type="checkbox" data-feature-id="${item.id}" checked />
                     <span class="feature-visibility-text">
-                      <span>${item.label}</span>
+                      <span class="feature-visibility-source">${item.label}</span>
                       <span class="feature-visibility-oms" data-feature-oms="${item.id}"></span>
                     </span>
                   </label>`
