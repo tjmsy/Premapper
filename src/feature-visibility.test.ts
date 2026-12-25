@@ -119,12 +119,23 @@ describe("feature visibility catalog", () => {
     const labels = Object.fromEntries(
       FEATURE_VISIBILITY_ITEMS.map((item) => [item.id, item.label])
     );
-    expect(labels.building).toContain("BldA 3101 普通建物");
+    expect(labels.building).toBe(
+      "BldA 3101 普通建物\nBldA 3102 堅ろう建物\nBldA 3103 高層建物"
+    );
     expect(labels.road).toContain("RdCL 2701 ２条道路中心線 通常部");
     expect(labels.road).toContain("RdEdg 2201 道路縁 通常部 通常部");
+    expect(labels["uncrossable-water"]).toContain("WL 5302");
+    expect(labels.railway).toContain(
+      "RailCL 8201 鉄道中心線（vt_rtcode=路面・索道以外）"
+    );
     expect(labels.forest).toBe("landcover class=wood");
     expect(labels.pitch).toBe("landuse class=pitch");
+    expect(labels["open-land"]).toContain("subclass=golf_course, scrub, park");
+    expect(labels.park).toContain("landuse class=playground");
     expect(labels.contours).toBe("主曲線");
+    for (const item of FEATURE_VISIBILITY_ITEMS) {
+      expect(item.label.length, item.id).toBeGreaterThan(0);
+    }
   });
 
   it("maps every catalog item to existing preview layers", () => {

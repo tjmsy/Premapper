@@ -6,11 +6,30 @@ import {
   type OfmLandcoverCategory,
   type OfmLandcoverSourceLayer,
 } from "./export/ofm/ofm-landcover-classify";
-import { ISOM_ROAD_WIDTHS, isomRoadSymbolId } from "./export/omap/isom-roads";
+import {
+  OFM_CULTIVATED_SUBCLASSES,
+  OFM_OPEN_LAND_EXCLUDED_SUBCLASSES,
+  OFM_ORCHARD_SUBCLASSES,
+  OFM_PARK_LANDCOVER_SUBCLASSES,
+  OFM_PARK_LANDUSE_CLASSES,
+  OFM_ROUGH_OPEN_SUBCLASSES,
+} from "./export/ofm/landcover-constants";
+import {
+  ISOM_ROAD_CODES,
+  ISOM_ROAD_WIDTHS,
+  isomRoadSymbolId,
+} from "./export/omap/isom-roads";
 import { omsSymbolId, type OmsSymbolLabel } from "./export/omap/oms-symbols";
 import {
+  OPTBV_RDEDG_CODES,
+  optbvVtCodeLabel,
+  optbvVtCodeLabels,
+} from "./export/omap/optbv-schema";
+import {
+  OPTBV_FEATURE_RULES,
   OPTBV_TEMPLATE_SYMBOL,
   symbolIdForOptbvFeature,
+  type OptbvFeatureRule,
 } from "./export/omap/optbv-symbol";
 import {
   isomSymbolIdByKind,
@@ -111,6 +130,75 @@ export const FEATURE_VISIBILITY_SOURCES: readonly {
   { id: "ofm", label: "OpenFreeMap" },
 ];
 
+const OPTBV_FEATURE_ID_BY_ISSPROM_SYMBOL: Record<number, FeatureVisibilityId> =
+  {
+    143: "building",
+    146: "canopy",
+    54: "uncrossable-water",
+    57: "uncrossable-water",
+    62: "small-watercourse",
+    63: "minor-watercourse",
+    130: "bridge",
+    122: "footpath",
+    157: "stairway",
+    125: "railway",
+    126: "tramway",
+    127: "power-line",
+    153: "prominent-line",
+    65: "optbv-marsh",
+    51: "optbv-sandy",
+    9: "earth-bank",
+    25: "impassable-cliff",
+    32: "passable-rock-face",
+  };
+
+function optbvRuleLabelLines(rule: OptbvFeatureRule): string[] {
+  if (rule.layer === "RailCL") {
+    const base = optbvVtCodeLabel("RailCL", rule.vtCodes?.[0] ?? 8201);
+    if (rule.vtRtcode) return [`${base} vt_rtcode=${rule.vtRtcode}`];
+    const excluded = [
+      ...(rule.excludeVtRtcode != null ? [rule.excludeVtRtcode] : []),
+      ...(rule.excludeVtRtcodes ?? []),
+    ];
+    return excluded.length > 0
+      ? [`${base}（vt_rtcode=${excluded.join("・")}以外）`]
+      : [base];
+  }
+  return [...(rule.vtCodes ?? [])]
+    .sort((a, b) => a - b)
+    .map((code) => optbvVtCodeLabel(rule.layer, code));
+}
+
+function optbvVisibilityLabel(id: FeatureVisibilityId): string {
+  if (id === "road") {
+    return `${optbvVtCodeLabels("RdCL", ISOM_ROAD_CODES)}\n${optbvVtCodeLabels("RdEdg", OPTBV_RDEDG_CODES)}`;
+  }
+  const symbolIds = new Set(
+    Object.entries(OPTBV_FEATURE_ID_BY_ISSPROM_SYMBOL)
+      .filter(([, featureId]) => featureId === id)
+      .map(([symbolId]) => Number(symbolId))
+  );
+  return OPTBV_FEATURE_RULES.filter((rule) => symbolIds.has(rule.symbolId))
+    .flatMap(optbvRuleLabelLines)
+    .join("\n");
+}
+
+function ofmLandcoverClassLabel(cls: string): string {
+  return `landcover class=${cls}`;
+}
+
+function ofmLandcoverSubclassLabel(subclass: string): string {
+  return `landcover subclass=${subclass}`;
+}
+
+function ofmLanduseClassLabel(cls: string): string {
+  return `landuse class=${cls}`;
+}
+
+function ofmSubclassLabels(subclasses: readonly string[]): string {
+  return subclasses.map(ofmLandcoverSubclassLabel).join("\n");
+}
+
 export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   {
     id: "contours",
@@ -136,37 +224,35 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   {
     id: "earth-bank",
     source: "optbv",
-    label:
-      "TpgphLine 7501 土崖 コンクリート、堅固な石積等斜面\nTpgphLine 7502 土崖 コンクリート、堅固な石積でない斜面\nTpgphLine 7509 土崖（不明）",
+    label: optbvVisibilityLabel("earth-bank"),
     isomCode: 104.3,
     previewLayerIds: ["optbv-earth-bank-tag"],
   },
   {
     id: "impassable-cliff",
     source: "optbv",
-    label: "TpgphLine 7511 岩崖",
+    label: optbvVisibilityLabel("impassable-cliff"),
     isomCode: 201.4,
     previewLayerIds: ["optbv-rock-face-tag"],
   },
   {
     id: "passable-rock-face",
     source: "optbv",
-    label: "TpgphLine 7512 岩",
+    label: optbvVisibilityLabel("passable-rock-face"),
     isomCode: 202.2,
     previewLayerIds: ["optbv-rock-tag"],
   },
   {
     id: "optbv-sandy",
     source: "optbv",
-    label: "TpgphArea 7403 砂礫地（領域が明瞭な場合）",
+    label: optbvVisibilityLabel("optbv-sandy"),
     isomCode: 213,
     previewLayerIds: ["optbv-sandy-ground-fill"],
   },
   {
     id: "uncrossable-water",
     source: "optbv",
-    label:
-      "WA 5100 海\nWA 5101 海岸線 通常部\nWA 5102 海岸線 岩等に接する部分\nWA 5103 海岸線 堤防等に接する部分\nWA 5200 河川・湖池\nWA 5201 河川 通常部\nWA 5231 湖池 通常部\nWL 5201 河川 通常部\nWL 5203 河川 堤防等に接する部分\nWL 5231 湖沼 通常部\nWL 5233 湖沼 堤防等に接する部分\nWL 5302\nCstline 5101 海岸線 通常部\nCstline 5103 海岸線 堤防等に接する部分",
+    label: optbvVisibilityLabel("uncrossable-water"),
     isomCode: 301,
     previewLayerIds: [
       "optbv-uncrossable-water-fill",
@@ -177,30 +263,28 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   {
     id: "small-watercourse",
     source: "optbv",
-    label: "RvrCL 5301 一条河川 通常部",
+    label: optbvVisibilityLabel("small-watercourse"),
     isomCode: 305,
     previewLayerIds: ["optbv-small-watercourse"],
   },
   {
     id: "minor-watercourse",
     source: "optbv",
-    label:
-      "RvrCL 5302 一条河川 枯れ川部\nRvrCL 5321 人工水路 空間\nRvrCL 5331 用水路",
+    label: optbvVisibilityLabel("minor-watercourse"),
     isomCode: 306,
     previewLayerIds: ["optbv-minor-watercourse"],
   },
   {
     id: "optbv-marsh",
     source: "optbv",
-    label: "TpgphArea 7401 湿地",
+    label: optbvVisibilityLabel("optbv-marsh"),
     isomCode: 307.1,
     previewLayerIds: ["optbv-marsh-fill"],
   },
   {
     id: "road",
     source: "optbv",
-    label:
-      "RdCL 2701 ２条道路中心線 通常部\nRdCL 2702 ２条道路中心線 雪覆い\nRdCL 2703 ２条道路中心線 橋・高架\nRdCL 2711 庭園路 通常部\nRdCL 2712 庭園路 雪覆い\nRdCL 2713 庭園路 橋・高架\nRdEdg 2201 道路縁 通常部 通常部\nRdEdg 2203 道路縁 通常部 橋・高架\nRdEdg 2204 道路縁 通常部 トンネル入り口線\nRdEdg 2221 道路縁 庭園路 通常部\nRdEdg 2223 道路縁 庭園路 橋・高架\nRdEdg 2224 道路縁 庭園路 トンネル入り口線\nRdEdg 2241 道路縁 中心線由来 通常部\nRdEdg 2243 道路縁 中心線由来 橋・高架\nRdEdg 2244 道路縁 中心線由来 トンネル入り口線\nRdEdg 2251 道路縁 中心線由来 庭園路",
+    label: optbvVisibilityLabel("road"),
     isomCode: 502,
     previewLayerIds: [
       ...ISSPROM_ROAD_PREVIEW_LAYER_IDS,
@@ -210,16 +294,14 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   {
     id: "footpath",
     source: "optbv",
-    label:
-      "RdCL 2721 徒歩道 通常部\nRdCL 2722 徒歩道 雪覆い\nRdCL 2723 徒歩道 橋・高架",
+    label: optbvVisibilityLabel("footpath"),
     isomCode: 506,
     previewLayerIds: ["optbv-footpath"],
   },
   {
     id: "railway",
     source: "optbv",
-    label:
-      "RailTrCL 2801 普通鉄道 通常部\nRailTrCL 2802 普通鉄道 遮蔽\nRailTrCL 2803 普通鉄道 橋・高架\nRailTrCL 2811 特殊鉄道 通常部\nRailTrCL 2813 特殊鉄道 橋・高架\nRailTrCL 2841 側線 通常部\nRailTrCL 2843 側線 橋・高架\nRailCL 8201 鉄道中心線（vt_rtcode=路面・索道以外）",
+    label: optbvVisibilityLabel("railway"),
     isomCode: 509,
     previewLayerIds: [
       "optbv-railway-casing-railtrcl",
@@ -231,16 +313,14 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   {
     id: "tramway",
     source: "optbv",
-    label:
-      "RailTrCL 2831 路面の鉄道 通常部\nRailTrCL 2832 路面の鉄道 遮蔽\nRailTrCL 2833 路面の鉄道 橋・高架\nRailCL 8201 鉄道中心線 vt_rtcode=路面",
+    label: optbvVisibilityLabel("tramway"),
     isomCode: 509,
     previewLayerIds: ["optbv-tramway-railtrcl", "optbv-tramway-railcl"],
   },
   {
     id: "power-line",
     source: "optbv",
-    label:
-      "RailTrCL 2821 索道 通常部\nRailTrCL 2822 索道 遮蔽\nRailTrCL 2823\nRailCL 8201 鉄道中心線 vt_rtcode=索道\nPwrTrnsmL 8202 送電線",
+    label: optbvVisibilityLabel("power-line"),
     isomCode: 510,
     previewLayerIds: [
       "optbv-power-line-railtrcl",
@@ -251,163 +331,141 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   {
     id: "bridge",
     source: "optbv",
-    label: "WStrL 5511 桟橋（鉄、コンクリート）",
+    label: optbvVisibilityLabel("bridge"),
     isomCode: 512,
     previewLayerIds: ["optbv-bridge"],
   },
   {
     id: "building",
     source: "optbv",
-    label: "BldA 3101 普通建物\nBldA 3102 堅ろう建物\nBldA 3103 高層建物",
+    label: optbvVisibilityLabel("building"),
     isomCode: 521,
     previewLayerIds: ["optbv-building-fill"],
   },
   {
     id: "canopy",
     source: "optbv",
-    label: "BldA 3111 普通無壁舎\nBldA 3112 堅ろう無壁舎",
+    label: optbvVisibilityLabel("canopy"),
     isomCode: 522.1,
     previewLayerIds: ["optbv-canopy-fill"],
   },
   {
     id: "prominent-line",
     source: "optbv",
-    label: "StrctLine 4202 坑口",
+    label: optbvVisibilityLabel("prominent-line"),
     isomCode: 528,
     previewLayerIds: ["optbv-prominent-line"],
   },
   {
     id: "stairway",
     source: "optbv",
-    label:
-      "RdCL 2731 石段 通常部\nRdCL 2732 石段 雪覆い\nRdCL 2733 石段 橋・高架",
+    label: optbvVisibilityLabel("stairway"),
     isomCode: 532,
     previewLayerIds: ["optbv-stairway"],
   },
   {
     id: "boulder",
     source: "ofm",
-    label: "landcover class=rock subclass=scree",
+    label: `${ofmLandcoverClassLabel("rock")} subclass=scree`,
     isomCode: 208,
     previewLayerIds: ["ofm-208-boulder"],
   },
   {
     id: "ofm-sandy",
     source: "ofm",
-    label: "landcover class=sand",
+    label: ofmLandcoverClassLabel("sand"),
     isomCode: 213,
     previewLayerIds: ["ofm-213-sandy"],
   },
   {
     id: "bare-rock",
     source: "ofm",
-    label: "landcover subclass=bare_rock",
+    label: ofmLandcoverSubclassLabel("bare_rock"),
     isomCode: 214,
     previewLayerIds: ["ofm-214-bare-rock"],
   },
   {
     id: "ofm-marsh",
     source: "ofm",
-    label: "landcover class=wetland",
+    label: ofmLandcoverClassLabel("wetland"),
     isomCode: 307.1,
     previewLayerIds: ["ofm-307-marsh"],
   },
   {
     id: "open-land",
     source: "ofm",
-    label:
-      "landcover class=grass\n（subclass=golf_course, scrub, park, garden, meadow, grassland, heath, logging, tundra を除く）",
+    label: `${ofmLandcoverClassLabel("grass")}\n（subclass=${OFM_OPEN_LAND_EXCLUDED_SUBCLASSES.join(", ")} を除く）`,
     isomCode: 401,
     previewLayerIds: ["ofm-401-open-land"],
   },
   {
     id: "scrub",
     source: "ofm",
-    label: "landcover subclass=scrub",
+    label: ofmLandcoverSubclassLabel("scrub"),
     isomCode: 402.1,
     previewLayerIds: ["ofm-scrub"],
   },
   {
     id: "rough-open",
     source: "ofm",
-    label:
-      "landcover subclass=meadow\nlandcover subclass=grassland\nlandcover subclass=heath\nlandcover subclass=logging\nlandcover subclass=tundra",
+    label: ofmSubclassLabels(OFM_ROUGH_OPEN_SUBCLASSES),
     isomCode: 403,
     previewLayerIds: ["ofm-403-rough-open"],
   },
   {
     id: "forest",
     source: "ofm",
-    label: "landcover class=wood",
+    label: ofmLandcoverClassLabel("wood"),
     isomCode: 405,
     previewLayerIds: ["ofm-405-forest"],
   },
   {
     id: "shrubbery",
     source: "ofm",
-    label: "landcover subclass=shrubbery",
+    label: ofmLandcoverSubclassLabel("shrubbery"),
     isomCode: 408,
     previewLayerIds: ["ofm-410-vegetation-fight"],
   },
   {
     id: "cultivated",
     source: "ofm",
-    label: "landcover subclass=farm\nlandcover subclass=farmland",
+    label: ofmSubclassLabels(OFM_CULTIVATED_SUBCLASSES),
     isomCode: 412,
     previewLayerIds: ["ofm-412-cultivated"],
   },
   {
     id: "orchard",
     source: "ofm",
-    label: "landcover subclass=orchard\nlandcover subclass=vineyard",
+    label: ofmSubclassLabels(OFM_ORCHARD_SUBCLASSES),
     isomCode: 413,
     previewLayerIds: ["ofm-413-orchard"],
   },
   {
     id: "pitch",
     source: "ofm",
-    label: "landuse class=pitch",
+    label: ofmLanduseClassLabel("pitch"),
     isomCode: 501.1,
     previewLayerIds: ["ofm-501-pitch"],
   },
   {
     id: "track",
     source: "ofm",
-    label: "landuse class=track",
+    label: ofmLanduseClassLabel("track"),
     isomCode: 501.1,
     previewLayerIds: ["ofm-501-track"],
   },
   {
     id: "park",
     source: "ofm",
-    label:
-      "landcover class=park\nlandcover subclass=park\nlandcover subclass=garden\nlanduse class=park\nlanduse class=playground\nlanduse class=garden",
+    label: [
+      ofmLandcoverClassLabel("park"),
+      ...OFM_PARK_LANDCOVER_SUBCLASSES.map(ofmLandcoverSubclassLabel),
+      ...OFM_PARK_LANDUSE_CLASSES.map(ofmLanduseClassLabel),
+    ].join("\n"),
     isomCode: 801,
     previewLayerIds: ["ofm-801-park-landcover", "ofm-801-park-landuse"],
   },
 ];
-
-const OPTBV_FEATURE_ID_BY_ISSPROM_SYMBOL: Record<number, FeatureVisibilityId> =
-  {
-    143: "building",
-    146: "canopy",
-    54: "uncrossable-water",
-    57: "uncrossable-water",
-    62: "small-watercourse",
-    63: "minor-watercourse",
-    130: "bridge",
-    122: "footpath",
-    157: "stairway",
-    125: "railway",
-    126: "tramway",
-    127: "power-line",
-    153: "prominent-line",
-    65: "optbv-marsh",
-    51: "optbv-sandy",
-    9: "earth-bank",
-    25: "impassable-cliff",
-    32: "passable-rock-face",
-  };
 
 const OFM_FEATURE_ID_BY_CATEGORY: Record<
   OfmLandcoverCategory,
