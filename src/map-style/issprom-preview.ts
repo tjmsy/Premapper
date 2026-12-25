@@ -243,7 +243,7 @@ function filtersForLayerSymbol(
 }
 
 function withGeometry(
-  geometry: "Polygon" | "LineString" | "Point",
+  geometry: "Polygon" | "LineString",
   filter: FilterSpecification
 ): FilterSpecification {
   return [

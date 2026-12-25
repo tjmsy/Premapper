@@ -20,10 +20,7 @@ import type {
 } from "maplibre-gl";
 import { ISSPROM_PREVIEW_COLOR } from "./issprom-preview";
 
-export {
-  OFM_CULTIVATED_SUBCLASSES,
-  OPENFREEMAP_VECTOR_SOURCE_ID,
-} from "../export/ofm/landcover-constants";
+export { OPENFREEMAP_VECTOR_SOURCE_ID } from "../export/ofm/landcover-constants";
 
 /** OpenFreeMap CDN の sprite に無い ISSprOM パターンはプレビューで単色近似する */
 export const OFM_PREVIEW_COLOR = {
