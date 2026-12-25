@@ -45,6 +45,7 @@ export const ISSPROM_PREVIEW_COLOR = {
 } as const;
 
 export const CONTOUR_LINE_LAYER_ID = "contour-lines";
+export const INDEX_CONTOUR_LINE_LAYER_ID = "index-contour-lines";
 export const FORM_LINE_LAYER_ID = "form-lines";
 export const PAVED_AREA_FILL_LAYER_ID = "paved-area-fill";
 export const ROAD_EDGE_LINE_LAYER_ID = "road-edge-lines";
@@ -89,33 +90,11 @@ const INDEX_CONTOUR_LINE_WIDTH_MM: Record<MapSpecificationId, number> = {
   isom: 0.375,
 };
 
-function contourLineWidthExpression(
-  scale: number,
-  contourMm: number,
-  indexMm: number
-): ExpressionSpecification {
-  return [
-    "interpolate",
-    ["exponential", 2],
-    ["zoom"],
-    14,
-    [
-      "match",
-      ["get", "level"],
-      1,
-      omapLineWidthAtZoom(14, scale, indexMm),
-      omapLineWidthAtZoom(14, scale, contourMm),
-    ],
-    18,
-    [
-      "match",
-      ["get", "level"],
-      1,
-      omapLineWidthAtZoom(18, scale, indexMm),
-      omapLineWidthAtZoom(18, scale, contourMm),
-    ],
-  ];
-}
+const INDEX_CONTOUR_FILTER: FilterSpecification = [
+  ">=",
+  ["to-number", ["get", "level"]],
+  1,
+];
 
 const OMAP_LINE_WIDTH_MM: Record<
   MapSpecificationId,
@@ -123,6 +102,7 @@ const OMAP_LINE_WIDTH_MM: Record<
 > = {
   issprom: {
     [CONTOUR_LINE_LAYER_ID]: 0.21,
+    [INDEX_CONTOUR_LINE_LAYER_ID]: INDEX_CONTOUR_LINE_WIDTH_MM.issprom,
     [FORM_LINE_LAYER_ID]: 0.15,
     "optbv-uncrossable-bank": 0.18,
     "optbv-uncrossable-coast": 0.18,
@@ -144,6 +124,7 @@ const OMAP_LINE_WIDTH_MM: Record<
   },
   isom: {
     [CONTOUR_LINE_LAYER_ID]: 0.21,
+    [INDEX_CONTOUR_LINE_LAYER_ID]: INDEX_CONTOUR_LINE_WIDTH_MM.isom,
     [FORM_LINE_LAYER_ID]: 0.15,
     "optbv-uncrossable-bank": 0.27,
     "optbv-uncrossable-coast": 0.27,
@@ -182,13 +163,7 @@ function applyOmapLineAppearance(
     map.setPaintProperty(
       id,
       "line-width",
-      id === CONTOUR_LINE_LAYER_ID
-        ? contourLineWidthExpression(
-            scale,
-            widthMm,
-            INDEX_CONTOUR_LINE_WIDTH_MM[specification]
-          )
-        : omapLineWidthExpression(scale, widthMm)
+      omapLineWidthExpression(scale, widthMm)
     );
   }
   for (const [id, dimensions] of Object.entries(OMAP_LINE_DASH_MM)) {
@@ -810,9 +785,28 @@ export function contourLineLayer(): LineLayerSpecification {
     minzoom: 15,
     source: "contours",
     "source-layer": "contours",
+    filter: [
+      "!",
+      [">=", ["to-number", ["get", "level"]], 1],
+    ] as FilterSpecification,
     paint: {
       "line-color": ISSPROM_PREVIEW_COLOR.brown,
-      "line-width": ["match", ["get", "level"], 1, 1.7, 1],
+      "line-width": 1,
+    },
+  };
+}
+
+export function indexContourLineLayer(): LineLayerSpecification {
+  return {
+    id: INDEX_CONTOUR_LINE_LAYER_ID,
+    type: "line",
+    minzoom: 15,
+    source: "contours",
+    "source-layer": "contours",
+    filter: INDEX_CONTOUR_FILTER,
+    paint: {
+      "line-color": ISSPROM_PREVIEW_COLOR.brown,
+      "line-width": 1.7,
     },
   };
 }
@@ -966,7 +960,11 @@ export function applyBasemapSpecification(
       );
     }
   }
-  for (const id of [CONTOUR_LINE_LAYER_ID, FORM_LINE_LAYER_ID]) {
+  for (const id of [
+    CONTOUR_LINE_LAYER_ID,
+    INDEX_CONTOUR_LINE_LAYER_ID,
+    FORM_LINE_LAYER_ID,
+  ]) {
     if (map.getLayer(id)) map.setLayerZoomRange(id, isom ? 14 : 15, 24);
   }
   if (map.getLayer(MAGNETIC_NORTH_LINE_LAYER_ID)) {

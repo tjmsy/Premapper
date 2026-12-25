@@ -8,6 +8,8 @@ import {
   OPTBV_BLDA_UNDERZOOM_PROTOCOL,
   OPTBV_VECTOR_TILE_URL,
   optbvBldAUnderzoomVectorSource,
+  contourLineLayer,
+  indexContourLineLayer,
   optbvFillLayers,
   optbvLineAndPointLayers,
   optbvPreviewSymbolId,
@@ -186,6 +188,19 @@ describe("optbvPreviewSymbolId", () => {
       `${OPTBV_BLDA_UNDERZOOM_PROTOCOL}://{z}/{x}/{y}`,
     ]);
     expect(optbvBldAUnderzoomVectorSource().minzoom).toBe(15);
+  });
+
+  it("splits index contours onto a separate preview layer", () => {
+    expect(contourLineLayer().filter).toEqual([
+      "!",
+      [">=", ["to-number", ["get", "level"]], 1],
+    ]);
+    expect(indexContourLineLayer().id).toBe("index-contour-lines");
+    expect(indexContourLineLayer().filter).toEqual([
+      ">=",
+      ["to-number", ["get", "level"]],
+      1,
+    ]);
   });
 
   it("uses OMAP footpath dash and gap dimensions in the preview", () => {

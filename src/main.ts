@@ -109,6 +109,8 @@ import {
   contourLineLayer,
   FORM_LINE_LAYER_ID,
   formLineLayer,
+  INDEX_CONTOUR_LINE_LAYER_ID,
+  indexContourLineLayer,
   OPTBV_BLDA_UNDERZOOM_PROTOCOL,
   optbvBldAUnderzoomVectorSource,
   optbvVectorSource,
@@ -335,6 +337,9 @@ function syncMagneticNorthSourceAttribution(): void {
 
 function addContourLayers(): void {
   if (map.getLayer(FORM_LINE_LAYER_ID)) map.removeLayer(FORM_LINE_LAYER_ID);
+  if (map.getLayer(INDEX_CONTOUR_LINE_LAYER_ID)) {
+    map.removeLayer(INDEX_CONTOUR_LINE_LAYER_ID);
+  }
   if (map.getLayer(CONTOUR_LINE_LAYER_ID)) {
     map.removeLayer(CONTOUR_LINE_LAYER_ID);
   }
@@ -355,6 +360,7 @@ function addContourLayers(): void {
     attribution: demAttributionHtml(entry),
   });
   map.addLayer(contourLineLayer(), CONTOUR_INSERT_BEFORE_LAYER_ID);
+  map.addLayer(indexContourLineLayer(), CONTOUR_INSERT_BEFORE_LAYER_ID);
   map.addLayer(formLineLayer(), CONTOUR_INSERT_BEFORE_LAYER_ID);
   applyBasemapSpecification(map, mapSpecification);
 }
