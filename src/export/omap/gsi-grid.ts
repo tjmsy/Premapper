@@ -1,4 +1,8 @@
-export const GSI_DECLINATION_GRID_URL = "./assets/gsi-declination-2020.txt";
+import { publicAssetUrl } from "../../public-asset-url";
+
+export const GSI_DECLINATION_GRID_URL = publicAssetUrl(
+  "assets/gsi-declination-2020.txt"
+);
 
 export type GsiDeclinationGridPoint = {
   lat: number;
