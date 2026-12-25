@@ -4,8 +4,6 @@ export type Bbox = [number, number, number, number];
 
 export type TileCoord = { z: number; x: number; y: number };
 
-const TILE_BUFFER = 1;
-
 export function lonLatToTile(lon: number, lat: number, z: number): TileCoord {
   const n = 2 ** z;
   const x = Math.floor(((lon + 180) / 360) * n);
@@ -21,8 +19,8 @@ export function bboxToTileCoords(bbox: Bbox, z: number): TileCoord[] {
   const min = lonLatToTile(west, north, z);
   const max = lonLatToTile(east, south, z);
   const tiles: TileCoord[] = [];
-  for (let x = min.x - TILE_BUFFER; x <= max.x + TILE_BUFFER; x++) {
-    for (let y = min.y - TILE_BUFFER; y <= max.y + TILE_BUFFER; y++) {
+  for (let x = min.x; x <= max.x; x++) {
+    for (let y = min.y; y <= max.y; y++) {
       if (x < 0 || y < 0 || x >= 2 ** z || y >= 2 ** z) continue;
       tiles.push({ z, x, y });
     }
