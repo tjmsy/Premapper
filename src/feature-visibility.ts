@@ -2,11 +2,21 @@ import type { Map as MaplibreMap } from "maplibre-gl";
 import type { MapSpecificationId } from "./map-specification";
 import {
   classifyOfmLandcoverFeature,
+  omapSymbolIdsForOfmCategory,
   type OfmLandcoverCategory,
   type OfmLandcoverSourceLayer,
 } from "./export/ofm/ofm-landcover-classify";
-import { isomRoadSymbolId } from "./export/omap/isom-roads";
-import { symbolIdForOptbvFeature } from "./export/omap/optbv-symbol";
+import { ISOM_ROAD_WIDTHS, isomRoadSymbolId } from "./export/omap/isom-roads";
+import { omsSymbolId, type OmsSymbolLabel } from "./export/omap/oms-symbols";
+import {
+  OPTBV_TEMPLATE_SYMBOL,
+  symbolIdForOptbvFeature,
+} from "./export/omap/optbv-symbol";
+import {
+  isomSymbolIdByKind,
+  PARK_SYMBOL_ID,
+  symbolIdByKind,
+} from "./export/omap/symbols";
 import type { Feature } from "geojson";
 import type { ExportKind } from "./export/types";
 
@@ -451,6 +461,176 @@ export function featureVisibilityClassificationsForSource(
     }
   }
   return groups;
+}
+
+const OPTBV_OMAP_SYMBOL_IDS: Record<
+  Exclude<
+    FeatureVisibilityId,
+    | "contours"
+    | "index-contours"
+    | "formlines"
+    | "road"
+    | "park"
+    | "forest"
+    | "open-land"
+    | "rough-open"
+    | "scrub"
+    | "ofm-sandy"
+    | "boulder"
+    | "bare-rock"
+    | "ofm-marsh"
+    | "cultivated"
+    | "orchard"
+    | "shrubbery"
+    | "pitch"
+    | "track"
+  >,
+  Record<MapSpecificationId, readonly number[]>
+> = {
+  building: {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.buildingFill],
+    isom: [146],
+  },
+  canopy: {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.canopyFill],
+    isom: [152],
+  },
+  "uncrossable-water": {
+    issprom: [
+      OPTBV_TEMPLATE_SYMBOL.uncrossableWaterFill,
+      OPTBV_TEMPLATE_SYMBOL.uncrossableWaterBank,
+    ],
+    isom: [55, 58],
+  },
+  "small-watercourse": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.smallWatercourse],
+    isom: [66],
+  },
+  "minor-watercourse": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.minorWatercourse],
+    isom: [67],
+  },
+  bridge: {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.bridge],
+    isom: [132],
+  },
+  footpath: {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.footpath],
+    isom: [120],
+  },
+  stairway: {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.stairway],
+    isom: [164],
+  },
+  railway: {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.railway],
+    isom: [127],
+  },
+  tramway: {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.tramway],
+    isom: [127],
+  },
+  "power-line": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.powerLine],
+    isom: [128],
+  },
+  "prominent-line": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.prominentLine],
+    isom: [160],
+  },
+  "optbv-marsh": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.uncrossableMarshFill],
+    isom: [69],
+  },
+  "optbv-sandy": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.openSandyGround],
+    isom: [51],
+  },
+  "earth-bank": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.earthBankTagLine],
+    isom: [9],
+  },
+  "impassable-cliff": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.impassableCliffTagLine],
+    isom: [27],
+  },
+  "passable-rock-face": {
+    issprom: [OPTBV_TEMPLATE_SYMBOL.passableRockFaceTagLine],
+    isom: [31],
+  },
+};
+
+const OFM_CATEGORY_BY_FEATURE_ID: Partial<
+  Record<FeatureVisibilityId, OfmLandcoverCategory>
+> = {
+  forest: "forest",
+  "open-land": "open-land",
+  "rough-open": "rough-open",
+  scrub: "scrub",
+  "ofm-sandy": "sandy",
+  boulder: "boulder",
+  "bare-rock": "bare-rock",
+  "ofm-marsh": "marsh",
+  cultivated: "cultivated",
+  orchard: "orchard",
+  shrubbery: "shrubbery",
+  pitch: "pitch",
+  track: "track",
+};
+
+export function omapSymbolIdsForFeatureVisibility(
+  id: FeatureVisibilityId,
+  specification: MapSpecificationId
+): readonly number[] {
+  if (id === "contours" || id === "index-contours" || id === "formlines") {
+    const symbolId =
+      specification === "isom" ? isomSymbolIdByKind[id] : symbolIdByKind[id];
+    return symbolId == null ? [] : [symbolId];
+  }
+  if (id === "road") {
+    return specification === "isom"
+      ? [...new Set(ISOM_ROAD_WIDTHS.map((road) => road.symbolId))]
+      : [symbolIdByKind["paved-area"], symbolIdByKind["road-edges"]];
+  }
+  if (id === "park") return [PARK_SYMBOL_ID[specification]];
+  if (id === "orchard") {
+    return [
+      ...omapSymbolIdsForOfmCategory("orchard", specification),
+      ...omapSymbolIdsForOfmCategory("vineyard", specification),
+    ];
+  }
+  const ofmCategory = OFM_CATEGORY_BY_FEATURE_ID[id];
+  if (ofmCategory) {
+    return omapSymbolIdsForOfmCategory(ofmCategory, specification);
+  }
+  if (id in OPTBV_OMAP_SYMBOL_IDS) {
+    return OPTBV_OMAP_SYMBOL_IDS[id as keyof typeof OPTBV_OMAP_SYMBOL_IDS][
+      specification
+    ];
+  }
+  return [];
+}
+
+export function omsSymbolsForFeatureVisibility(
+  id: FeatureVisibilityId,
+  specification: MapSpecificationId,
+  catalog: ReadonlyMap<number, OmsSymbolLabel>
+): OmsSymbolLabel[] {
+  const symbols: OmsSymbolLabel[] = [];
+  const seen = new Set<string>();
+  for (const omapId of omapSymbolIdsForFeatureVisibility(id, specification)) {
+    const symbol = catalog.get(omsSymbolId(specification, omapId));
+    if (!symbol) {
+      throw new Error(
+        `OMS テンプレートに記号がありません（${specification}: ${omapId}）`
+      );
+    }
+    const key = `${symbol.code}\0${symbol.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    symbols.push(symbol);
+  }
+  return symbols;
 }
 
 export function isFeatureVisible(

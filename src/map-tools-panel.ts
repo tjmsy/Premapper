@@ -13,11 +13,33 @@ import {
   DEFAULT_EXPORT_CONTOUR_ZOOM,
   exportContourZoomLevels,
 } from "./export/contour-tiles";
-import type { MapExportFormat } from "./map-specification";
+import type { MapExportFormat, MapSpecificationId } from "./map-specification";
 import {
   FEATURE_VISIBILITY_SOURCES,
   featureVisibilityClassificationsForSource,
+  omsSymbolsForFeatureVisibility,
 } from "./feature-visibility";
+import type { OmsSymbolLabel } from "./export/omap/oms-symbols";
+
+export function updateFeatureVisibilityOmsLabels(
+  root: ParentNode,
+  specification: MapSpecificationId,
+  catalog: ReadonlyMap<number, OmsSymbolLabel>
+): void {
+  for (const element of root.querySelectorAll<HTMLElement>(
+    "[data-feature-oms]"
+  )) {
+    const id = element.dataset.featureOms;
+    if (!id) continue;
+    element.textContent = omsSymbolsForFeatureVisibility(
+      id as Parameters<typeof omsSymbolsForFeatureVisibility>[0],
+      specification,
+      catalog
+    )
+      .map((symbol) => `${symbol.code} ${symbol.name}`)
+      .join("\n");
+  }
+}
 
 function requiredElement<T extends Element>(
   root: ParentNode,
@@ -126,7 +148,10 @@ export function createMapToolsPanel(): MapToolsPanelElements {
                       (item) => `
                   <label class="feature-visibility-toggle">
                     <input type="checkbox" data-feature-id="${item.id}" checked />
-                    <span>${item.label}</span>
+                    <span class="feature-visibility-text">
+                      <span>${item.label}</span>
+                      <span class="feature-visibility-oms" data-feature-oms="${item.id}"></span>
+                    </span>
                   </label>`
                     )
                     .join("")}

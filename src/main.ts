@@ -51,6 +51,7 @@ import {
   fetchMapTemplateXml,
   templateUrlForFormat,
 } from "./export/omap/fetch-template";
+import { omsSymbolCatalogFromTemplate } from "./export/omap/oms-symbols";
 import { OPTBV_FETCH_ZOOM } from "./export/omap/optbv-layers";
 import { omapBlob } from "./export/omap/blob";
 import { omsBlob } from "./export/omap/oms-blob";
@@ -90,7 +91,10 @@ import {
   type PaperOrientation,
   type PaperSizeId,
 } from "./export-extent";
-import { createMapToolsPanel } from "./map-tools-panel";
+import {
+  createMapToolsPanel,
+  updateFeatureVisibilityOmsLabels,
+} from "./map-tools-panel";
 import {
   applyFeatureVisibility,
   defaultFeatureVisibility,
@@ -232,6 +236,26 @@ function syncFeatureVisibilityPreview(): void {
   if (!mapLoaded) return;
   applyFeatureVisibility(map, featureVisibility, mapSpecification);
 }
+
+const omsSymbolCatalogs = new Map<
+  MapSpecificationId,
+  ReturnType<typeof omsSymbolCatalogFromTemplate>
+>();
+
+async function syncFeatureVisibilityOmsLabels(): Promise<void> {
+  const specification = mapSpecification;
+  let catalog = omsSymbolCatalogs.get(specification);
+  if (!catalog) {
+    const xml = await fetchMapTemplateXml(
+      MAP_SPECIFICATIONS[specification].omsTemplateUrl
+    );
+    catalog = omsSymbolCatalogFromTemplate(xml);
+    omsSymbolCatalogs.set(specification, catalog);
+  }
+  if (specification !== mapSpecification) return;
+  updateFeatureVisibilityOmsLabels(panel.root, specification, catalog);
+}
+void syncFeatureVisibilityOmsLabels();
 let steepnessTimer: ReturnType<typeof setTimeout> | null = null;
 type GenerationStatusKind = "normal" | "error" | "working";
 let roadPreviewStatusVisible = false;
@@ -990,6 +1014,7 @@ panel.mapSpecification.addEventListener("change", () => {
     );
   else syncExportExtentControls();
   scheduleAutoZoneLookup();
+  void syncFeatureVisibilityOmsLabels();
   if (mapLoaded) {
     applyBasemapSpecification(map, mapSpecification);
     applyOfmLandcoverPreviewSpecification(map, mapSpecification);

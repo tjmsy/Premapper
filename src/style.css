@@ -327,11 +327,24 @@ select {
 
 .feature-visibility-toggle {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
   font-size: 13px;
   font-weight: 500;
+}
+
+.feature-visibility-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.feature-visibility-oms {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: pre-line;
 }
 
 .feature-visibility-toggle input {

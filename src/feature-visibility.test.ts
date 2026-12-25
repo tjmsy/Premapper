@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import isomOms from "../public/assets/isom_10000.oms.omap?raw";
+import isspromOms from "../public/assets/issprom_4000.oms.omap?raw";
 import {
   defaultFeatureVisibility,
   FEATURE_VISIBILITY_ITEMS,
@@ -9,8 +11,10 @@ import {
   isOptbvFeatureVisible,
   filterBasemapFeaturesByKind,
   ofmLandcoverFeatureVisibilityId,
+  omsSymbolsForFeatureVisibility,
   optbvFeatureVisibilityId,
 } from "./feature-visibility";
+import { omsSymbolCatalogFromTemplate } from "./export/omap/oms-symbols";
 import {
   contourLineLayer,
   formLineLayer,
@@ -66,6 +70,49 @@ describe("feature visibility catalog", () => {
         (group) => group.classification.label
       )
     ).toEqual(["岩と崖", "水と湿地", "植生", "人工特徴物", "その他"]);
+  });
+
+  it("shows the OMS symbols written for each source feature", () => {
+    const catalogs = {
+      isom: omsSymbolCatalogFromTemplate(isomOms),
+      issprom: omsSymbolCatalogFromTemplate(isspromOms),
+    };
+    expect(
+      omsSymbolsForFeatureVisibility("building", "isom", catalogs.isom).map(
+        (symbol) => symbol.code
+      )
+    ).toEqual(["521"]);
+    expect(
+      omsSymbolsForFeatureVisibility(
+        "building",
+        "issprom",
+        catalogs.issprom
+      ).map((symbol) => symbol.code)
+    ).toEqual(["521.900"]);
+    expect(
+      omsSymbolsForFeatureVisibility("road", "isom", catalogs.isom).map(
+        (symbol) => symbol.code
+      )
+    ).toEqual(["503", "502.3", "502.4", "502.5"]);
+    expect(
+      omsSymbolsForFeatureVisibility("boulder", "isom", catalogs.isom)
+    ).toEqual([{ code: "208", name: "岩石地" }]);
+    expect(
+      omsSymbolsForFeatureVisibility("orchard", "isom", catalogs.isom).map(
+        (symbol) => symbol.code
+      )
+    ).toEqual(["413", "414"]);
+    for (const specification of ["isom", "issprom"] as const) {
+      for (const item of FEATURE_VISIBILITY_ITEMS) {
+        expect(
+          omsSymbolsForFeatureVisibility(
+            item.id,
+            specification,
+            catalogs[specification]
+          ).length
+        ).toBeGreaterThan(0);
+      }
+    }
   });
 
   it("maps every catalog item to existing preview layers", () => {

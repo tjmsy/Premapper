@@ -120,6 +120,28 @@ export function omsSymbolId(
   return id;
 }
 
+export type OmsSymbolLabel = {
+  code: string;
+  name: string;
+};
+
+export function omsSymbolCatalogFromTemplate(
+  templateXml: string
+): ReadonlyMap<number, OmsSymbolLabel> {
+  const catalog = new Map<number, OmsSymbolLabel>();
+  for (const [, attributes] of templateXml.matchAll(/<symbol\b([^>]*)>/g)) {
+    const id = Number(attributes.match(/\bid="([0-9]+)"/)?.[1]);
+    const code = attributes.match(/\bcode="([^"]+)"/)?.[1];
+    const name = attributes.match(/\bname="([^"]*)"/)?.[1]?.trim();
+    if (!Number.isSafeInteger(id) || !code || name == null) continue;
+    catalog.set(id, { code, name });
+  }
+  if (catalog.size === 0) {
+    throw new Error("OMS テンプレートに記号がありません");
+  }
+  return catalog;
+}
+
 export function omsSymbolTypes(
   templateXml: string,
   specification: MapSpecificationId
