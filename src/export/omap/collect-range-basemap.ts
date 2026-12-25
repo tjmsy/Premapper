@@ -2,7 +2,15 @@ import {
   MAP_SPECIFICATIONS,
   type MapSpecificationId,
 } from "../../map-specification";
-import type { Feature, FeatureCollection } from "geojson";
+import bboxClip from "@turf/bbox-clip";
+import type {
+  Feature,
+  FeatureCollection,
+  LineString,
+  MultiLineString,
+  MultiPolygon,
+  Polygon,
+} from "geojson";
 import { GSI_OPTIMAL_BVMAP_PMTILES } from "optbv-roadpolylgon";
 import type { ExtentBbox } from "../../export-extent";
 import type { Map } from "maplibre-gl";
@@ -33,42 +41,48 @@ import { dedupeFeatures } from "../dedupe-features";
 import { OPTBV_BASEMAP_SOURCE_ID } from "./collect-optbv-basemap";
 import { OPTBV_FETCH_ZOOM, OPTBV_OMAP_LAYER_NAMES } from "./optbv-layers";
 
-function featureIntersectsBbox(
+function clipFeatureToBbox(
   feature: Feature,
   bbox: [number, number, number, number]
-): boolean {
-  if (!feature.geometry) return false;
-  let west = Infinity;
-  let south = Infinity;
-  let east = -Infinity;
-  let north = -Infinity;
-  const visit = (value: unknown): void => {
-    if (!Array.isArray(value)) return;
-    if (
-      value.length >= 2 &&
-      value.every((coordinate) => typeof coordinate === "number")
-    ) {
-      west = Math.min(west, value[0] as number);
-      east = Math.max(east, value[0] as number);
-      south = Math.min(south, value[1] as number);
-      north = Math.max(north, value[1] as number);
-      return;
-    }
-    for (const child of value) visit(child);
-  };
-  if (feature.geometry.type === "GeometryCollection") {
-    for (const geometry of feature.geometry.geometries) {
-      visit("coordinates" in geometry ? geometry.coordinates : []);
-    }
-  } else {
-    visit(feature.geometry.coordinates);
+): Feature[] {
+  const geometry = feature.geometry;
+  if (!geometry) return [];
+  if (geometry.type === "GeometryCollection") {
+    return geometry.geometries.flatMap((child) =>
+      clipFeatureToBbox({ ...feature, geometry: child }, bbox)
+    );
   }
-  return (
-    west <= bbox[2] &&
-    east >= bbox[0] &&
-    south <= bbox[3] &&
-    north >= bbox[1]
+  if (geometry.type === "Point") {
+    const [x, y] = geometry.coordinates;
+    return x >= bbox[0] && x <= bbox[2] && y >= bbox[1] && y <= bbox[3]
+      ? [feature]
+      : [];
+  }
+  if (geometry.type === "MultiPoint") {
+    const coordinates = geometry.coordinates.filter(
+      ([x, y]) => x >= bbox[0] && x <= bbox[2] && y >= bbox[1] && y <= bbox[3]
+    );
+    return coordinates.length > 0
+      ? [{ ...feature, geometry: { ...geometry, coordinates } }]
+      : [];
+  }
+
+  const clipped = bboxClip(
+    feature as Feature<LineString | MultiLineString | Polygon | MultiPolygon>,
+    bbox
   );
+  const clippedGeometry = clipped.geometry;
+  const hasCoordinates =
+    clippedGeometry.type === "LineString"
+      ? clippedGeometry.coordinates.length >= 2
+      : clippedGeometry.type === "MultiLineString"
+        ? clippedGeometry.coordinates.some((line) => line.length >= 2)
+        : clippedGeometry.type === "Polygon"
+          ? clippedGeometry.coordinates.some((ring) => ring.length >= 4)
+          : clippedGeometry.coordinates.some((polygon) =>
+              polygon.some((ring) => ring.length >= 4)
+            );
+  return hasCoordinates ? [clipped as Feature] : [];
 }
 
 export type RangeBasemapCollectResult =
@@ -127,7 +141,7 @@ export async function collectRangeBasemap(
         OPTBV_OMAP_LAYER_NAMES.flatMap((sourceLayer) =>
           collectSourceFeatures(map, OPTBV_BASEMAP_SOURCE_ID, sourceLayer)
         )
-      ).filter((feature) => featureIntersectsBbox(feature, clipToBbox))
+      ).flatMap((feature) => clipFeatureToBbox(feature, clipToBbox))
     : null;
   const ofmFromMap = ofmIsLoaded
     ? {
@@ -183,11 +197,11 @@ export async function collectRangeBasemap(
               collectGeoJsonSourceFeatures(map, "paved-area"),
               collectGeoJsonSourceFeatures(map, "road-edges"),
             ]).then(([paved, edges]) => ({
-              paved: paved.filter((feature) =>
-                featureIntersectsBbox(feature, clipToBbox)
+              paved: paved.flatMap((feature) =>
+                clipFeatureToBbox(feature, clipToBbox)
               ),
-              edges: edges.filter((feature) =>
-                featureIntersectsBbox(feature, clipToBbox)
+              edges: edges.flatMap((feature) =>
+                clipFeatureToBbox(feature, clipToBbox)
               ),
             }))
           : Promise.resolve(null),

@@ -27,6 +27,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@turf/bbox-clip": "^7.5.1",
     "@mapbox/vector-tile": "^3.0.0",
     "fflate": "^0.8.4",
     "geomagnetism": "^0.2.0",
