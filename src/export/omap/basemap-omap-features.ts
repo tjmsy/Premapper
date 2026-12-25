@@ -7,6 +7,11 @@ import {
   type OptbvOmapFeature,
 } from "./collect-optbv-basemap";
 import { BACKGROUND_SYMBOL_ID, PARK_SYMBOL_ID } from "./symbols";
+import {
+  defaultFeatureVisibility,
+  isFeatureVisible,
+  type FeatureVisibilityState,
+} from "../../feature-visibility";
 
 export function mergeBasemapOmapFeatures(
   optbvRaw: Feature[],
@@ -15,11 +20,13 @@ export function mergeBasemapOmapFeatures(
   extras: {
     background?: Feature;
     parks?: Feature[];
+    visibility?: FeatureVisibilityState;
   } = {}
 ): OptbvOmapFeature[] {
+  const visibility = extras.visibility ?? defaultFeatureVisibility();
   const mapped: OptbvOmapFeature[] = [
-    ...mapOptbvFeaturesForOmap(optbvRaw, specification),
-    ...mapOfmLandcoverForOmap(ofmLandcoverRaw, specification),
+    ...mapOptbvFeaturesForOmap(optbvRaw, specification, visibility),
+    ...mapOfmLandcoverForOmap(ofmLandcoverRaw, specification, visibility),
   ];
   if (extras.background) {
     mapped.push({
@@ -27,11 +34,13 @@ export function mergeBasemapOmapFeatures(
       symbolId: BACKGROUND_SYMBOL_ID[specification],
     });
   }
-  for (const park of extras.parks ?? []) {
-    mapped.push({
-      feature: park,
-      symbolId: PARK_SYMBOL_ID[specification],
-    });
+  if (isFeatureVisible(visibility, "park")) {
+    for (const park of extras.parks ?? []) {
+      mapped.push({
+        feature: park,
+        symbolId: PARK_SYMBOL_ID[specification],
+      });
+    }
   }
   return sortOptbvOmapFeatures(mapped, specification);
 }

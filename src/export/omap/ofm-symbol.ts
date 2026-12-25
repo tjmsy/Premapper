@@ -6,6 +6,11 @@ import {
   type OfmLandcoverSourceLayer,
 } from "../ofm/ofm-landcover-classify";
 import type { OptbvOmapFeature } from "./collect-optbv-basemap";
+import {
+  defaultFeatureVisibility,
+  isOfmLandcoverFeatureVisible,
+  type FeatureVisibilityState,
+} from "../../feature-visibility";
 
 export function sourceLayerOfOfmFeature(
   properties: Record<string, unknown> | null | undefined
@@ -15,13 +20,17 @@ export function sourceLayerOfOfmFeature(
 
 export function mapOfmLandcoverForOmap(
   features: Feature[],
-  specification: MapSpecificationId
+  specification: MapSpecificationId,
+  visibility: FeatureVisibilityState = defaultFeatureVisibility()
 ): OptbvOmapFeature[] {
   const mapped: OptbvOmapFeature[] = [];
   for (const feature of features) {
     const properties = feature.properties as
       Record<string, unknown> | undefined;
     const sourceLayer = sourceLayerOfOfmFeature(properties);
+    if (!isOfmLandcoverFeatureVisible(sourceLayer, properties, visibility)) {
+      continue;
+    }
     const category = classifyOfmLandcoverFeature(sourceLayer, properties);
     if (category == null) continue;
     if (

@@ -5,6 +5,11 @@ import type { LngLatBounds, Map } from "maplibre-gl";
 import { omapSymbolDrawRank } from "./draw-priority";
 import { symbolIdForOptbvFeature } from "./optbv-symbol";
 import {
+  defaultFeatureVisibility,
+  isOptbvFeatureVisible,
+  type FeatureVisibilityState,
+} from "../../feature-visibility";
+import {
   fetchOptbvGeoFeaturesForOmap,
   type OptbvFetchBbox,
 } from "./optbv-layers";
@@ -61,14 +66,14 @@ export function sortOptbvOmapFeatures(
 
 export function mapOptbvFeaturesForOmap(
   features: Feature[],
-  specification: MapSpecificationId = "issprom"
+  specification: MapSpecificationId = "issprom",
+  visibility: FeatureVisibilityState = defaultFeatureVisibility()
 ): OptbvOmapFeature[] {
   const mapped: OptbvOmapFeature[] = [];
   for (const feature of features) {
-    const symbolId = symbolIdForOptbvFeature(
-      (feature.properties ?? {}) as Record<string, unknown>,
-      specification
-    );
+    const properties = (feature.properties ?? {}) as Record<string, unknown>;
+    if (!isOptbvFeatureVisible(properties, specification, visibility)) continue;
+    const symbolId = symbolIdForOptbvFeature(properties, specification);
     if (symbolId == null) continue;
     mapped.push({ feature, symbolId });
   }

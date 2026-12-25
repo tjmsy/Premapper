@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Feature } from "geojson";
 import { mergeBasemapOmapFeatures } from "./basemap-omap-features";
 import { backgroundFeatureFromBounds } from "./background-extent";
+import { defaultFeatureVisibility } from "../../feature-visibility";
 
 const park: Feature = {
   type: "Feature",
@@ -37,5 +38,15 @@ describe("mergeBasemapOmapFeatures", () => {
       parks: [park],
     });
     expect(merged.map((item) => item.symbolId)).toEqual([185, 186, 81]);
+  });
+
+  it("omits parks when park visibility is off", () => {
+    const visibility = defaultFeatureVisibility();
+    visibility.park = false;
+    const merged = mergeBasemapOmapFeatures([], [forest], "issprom", {
+      parks: [park],
+      visibility,
+    });
+    expect(merged.map((item) => item.symbolId)).toEqual([81]);
   });
 });

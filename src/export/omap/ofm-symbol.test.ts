@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { omsSymbolId } from "./oms-symbols";
 import { mapOfmLandcoverForOmap } from "./ofm-symbol";
+import { defaultFeatureVisibility } from "../../feature-visibility";
 
 describe("mapOfmLandcoverForOmap", () => {
   it("maps farmland to cultivated symbols (base + pattern overlay)", () => {
@@ -108,5 +109,33 @@ describe("mapOfmLandcoverForOmap", () => {
       )[0]?.symbolId
     ).toBe(112);
     expect(omsSymbolId("isom", 112)).toBe(125);
+  });
+
+  it("drops forest when the forest visibility item is off", () => {
+    const visibility = defaultFeatureVisibility();
+    visibility.forest = false;
+    expect(
+      mapOfmLandcoverForOmap(
+        [
+          {
+            type: "Feature",
+            properties: { class: "wood" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [
+                [
+                  [0, 0],
+                  [1, 0],
+                  [1, 1],
+                  [0, 0],
+                ],
+              ],
+            },
+          },
+        ],
+        "issprom",
+        visibility
+      )
+    ).toEqual([]);
   });
 });

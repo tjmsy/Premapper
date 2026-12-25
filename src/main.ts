@@ -94,6 +94,7 @@ import { createMapToolsPanel } from "./map-tools-panel";
 import {
   applyFeatureVisibility,
   defaultFeatureVisibility,
+  filterBasemapFeaturesByKind,
   type FeatureVisibilityId,
   type FeatureVisibilityState,
 } from "./feature-visibility";
@@ -1210,7 +1211,6 @@ async function saveOmapBasemap(
   );
 
   let featuresByKindCollected: FeaturesByKind;
-  let totalFeatures: number;
   let optbvRaw: Feature[];
   let ofmLandcoverRaw: Feature[];
   let ofmParkRaw: Feature[];
@@ -1233,7 +1233,6 @@ async function saveOmapBasemap(
       return;
     }
     featuresByKindCollected = rangeCollected.featuresByKind;
-    totalFeatures = rangeCollected.totalFeatures;
     optbvRaw = rangeCollected.optbvFeatures;
     ofmLandcoverRaw = rangeCollected.ofmLandcoverFeatures;
     ofmParkRaw = rangeCollected.ofmParkFeatures;
@@ -1261,11 +1260,17 @@ async function saveOmapBasemap(
       contourByKind
     );
     featuresByKindCollected = merged.featuresByKind;
-    totalFeatures = merged.totalFeatures;
     optbvRaw = await collectOptbvBasemapFeaturesFromMap(map);
     ofmLandcoverRaw = collectOfmLandcoverFromMap(map);
     ofmParkRaw = collectOfmParkFromMap(map);
   }
+
+  const visibleBasemap = filterBasemapFeaturesByKind(
+    featuresByKindCollected,
+    featureVisibility
+  );
+  featuresByKindCollected = visibleBasemap.featuresByKind;
+  const totalFeatures = visibleBasemap.totalFeatures;
 
   if (
     optbvRaw.length === 0 &&
@@ -1312,6 +1317,7 @@ async function saveOmapBasemap(
     {
       background: reprojectFeatures([backgroundRaw], epsg)[0],
       parks: reprojectFeatures(ofmParkRaw, epsg),
+      visibility: featureVisibility,
     }
   );
   const optbvCount = optbvForBuild.length;

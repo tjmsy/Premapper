@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Feature } from "geojson";
 import {
+  mapOptbvFeaturesForOmap,
   sortOptbvOmapFeatures,
   type OptbvOmapFeature,
 } from "./collect-optbv-basemap";
+import { defaultFeatureVisibility } from "../../feature-visibility";
 
 const area: Feature = {
   type: "Feature",
@@ -29,5 +31,25 @@ describe("sortOptbvOmapFeatures", () => {
     ];
     const sorted = sortOptbvOmapFeatures(mapped, "isom").map((m) => m.symbolId);
     expect(sorted).toEqual([79, 112]);
+  });
+});
+
+describe("mapOptbvFeaturesForOmap", () => {
+  it("drops buildings when the building visibility item is off", () => {
+    const building: Feature = {
+      ...area,
+      properties: { optbv_layer: "BldA", vt_code: 3101 },
+    };
+    const canopy: Feature = {
+      ...area,
+      properties: { optbv_layer: "BldA", vt_code: 3111 },
+    };
+    const visibility = defaultFeatureVisibility();
+    visibility.building = false;
+    expect(
+      mapOptbvFeaturesForOmap([building, canopy], "issprom", visibility).map(
+        (item) => item.feature.properties?.vt_code
+      )
+    ).toEqual([3111]);
   });
 });

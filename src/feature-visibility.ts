@@ -7,14 +7,16 @@ import {
 } from "./export/ofm/ofm-landcover-classify";
 import { isomRoadSymbolId } from "./export/omap/isom-roads";
 import { symbolIdForOptbvFeature } from "./export/omap/optbv-symbol";
-import type { FeaturesByKind } from "./export/omap/build";
-import {
-  CONTOUR_LINE_LAYER_ID,
-  FORM_LINE_LAYER_ID,
-  INDEX_CONTOUR_LINE_LAYER_ID,
-  PAVED_AREA_FILL_LAYER_ID,
-  ROAD_EDGE_LINE_LAYER_ID,
-} from "./map-style/issprom-preview";
+import type { Feature } from "geojson";
+import type { ExportKind } from "./export/types";
+
+type FeaturesByKind = Partial<Record<ExportKind, Feature[]>>;
+
+const CONTOUR_LINE_LAYER_ID = "contour-lines";
+const INDEX_CONTOUR_LINE_LAYER_ID = "index-contour-lines";
+const FORM_LINE_LAYER_ID = "form-lines";
+const PAVED_AREA_FILL_LAYER_ID = "paved-area-fill";
+const ROAD_EDGE_LINE_LAYER_ID = "road-edge-lines";
 
 export const ISOM_ROAD_PREVIEW_LAYER_IDS = [
   "isom-road-casing",
@@ -446,7 +448,7 @@ export function applyFeatureVisibility(
   }
 }
 
-export function filterContourFeaturesByKind(
+export function filterBasemapFeaturesByKind(
   featuresByKind: FeaturesByKind,
   visibility: FeatureVisibilityState
 ): { featuresByKind: FeaturesByKind; totalFeatures: number } {

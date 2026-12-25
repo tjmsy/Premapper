@@ -4,6 +4,7 @@ import {
   FEATURE_VISIBILITY_ITEMS,
   isOfmLandcoverFeatureVisible,
   isOptbvFeatureVisible,
+  filterBasemapFeaturesByKind,
   ofmLandcoverFeatureVisibilityId,
   optbvFeatureVisibilityId,
 } from "./feature-visibility";
@@ -94,5 +95,30 @@ describe("feature visibility catalog", () => {
     expect(
       isOfmLandcoverFeatureVisible("landcover", { class: "wood" }, visibility)
     ).toBe(false);
+  });
+
+  it("drops hidden contour and road kinds from export collections", () => {
+    const line = {
+      type: "Feature" as const,
+      properties: {},
+      geometry: { type: "LineString" as const, coordinates: [] },
+    };
+    const visibility = defaultFeatureVisibility();
+    visibility.contours = false;
+    visibility.road = false;
+    const filtered = filterBasemapFeaturesByKind(
+      {
+        contours: [line],
+        "index-contours": [line],
+        formlines: [line],
+        "paved-area": [line],
+        "road-edges": [line],
+      },
+      visibility
+    );
+    expect(filtered.featuresByKind.contours).toBeUndefined();
+    expect(filtered.featuresByKind["paved-area"]).toBeUndefined();
+    expect(filtered.featuresByKind["index-contours"]).toHaveLength(1);
+    expect(filtered.totalFeatures).toBe(2);
   });
 });
