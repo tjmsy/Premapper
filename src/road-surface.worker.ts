@@ -11,7 +11,7 @@ type GenerationRequest = {
   id: number;
   options?: RoadSurfaceOptions;
   rangeOptions?: {
-    optbv: FetchLayerGeoFeaturesOptions;
+    optbv?: FetchLayerGeoFeaturesOptions;
     road?: RoadSurfaceOptions;
   };
 };
@@ -28,14 +28,16 @@ self.onmessage = (event: MessageEvent<GenerationRequest>) => {
   if (event.data.rangeOptions) {
     const { optbv, road } = event.data.rangeOptions;
     void Promise.all([
-      fetchLayerGeoFeatures(optbv),
+      optbv ? fetchLayerGeoFeatures(optbv) : Promise.resolve(undefined),
       road ? generateRoadSurface(road) : Promise.resolve(undefined),
     ]).then(
       ([optbvResult, roadResult]) => {
         const response: GenerationResponse = {
           id,
           rangeResult: {
-            optbvFeatures: Object.values(optbvResult.layers).flat(),
+            optbvFeatures: optbvResult
+              ? Object.values(optbvResult.layers).flat()
+              : [],
             road: roadResult,
           },
         };

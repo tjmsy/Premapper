@@ -73,7 +73,7 @@ export function runRoadSurfaceWorker(
 }
 
 export function runRangeBasemapWorker(
-  optbv: FetchLayerGeoFeaturesOptions,
+  optbv?: FetchLayerGeoFeaturesOptions,
   road?: RoadSurfaceOptions,
   requestId = 1
 ): Promise<RangeBasemapWorkerResult> {

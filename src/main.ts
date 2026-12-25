@@ -1170,6 +1170,7 @@ async function saveOmapBasemap(
   if (extent) {
     setGenerationStatus("出力範囲のデータを取得しています…", "working");
     const rangeCollected = await collectRangeBasemap(
+      map,
       extent,
       activeDem.source,
       {
