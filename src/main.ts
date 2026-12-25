@@ -1154,6 +1154,14 @@ async function saveOmapBasemap(
     return;
   }
 
+  // Template download does not depend on map data, so overlap it with collection.
+  const templatePromise = fetchMapTemplateXml(
+    templateUrlForFormat(format, config)
+  ).then(
+    (xml) => ({ ok: true as const, xml }),
+    (error: unknown) => ({ ok: false as const, error })
+  );
+
   let featuresByKindCollected: FeaturesByKind;
   let totalFeatures: number;
   let optbvRaw: Feature[];
@@ -1225,16 +1233,13 @@ async function saveOmapBasemap(
 
   setGenerationStatus(`ベース地図を .${format} に変換しています…`, "working");
 
-  let templateXml: string;
-  try {
-    templateXml = await fetchMapTemplateXml(
-      templateUrlForFormat(format, config)
-    );
-  } catch (error) {
-    console.error("OMap template fetch failed", error);
+  const templateResult = await templatePromise;
+  if (!templateResult.ok) {
+    console.error("OMap template fetch failed", templateResult.error);
     setGenerationStatus("シンボル雛形の読み込みに失敗しました");
     return;
   }
+  const templateXml = templateResult.xml;
 
   const featuresByKind = Object.fromEntries(
     Object.entries(featuresByKindCollected).map(([kind, features]) => [

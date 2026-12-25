@@ -30,12 +30,11 @@ export async function collectBasemapFeatures(
   map: Map,
   specification: MapSpecificationId = "issprom"
 ): Promise<CollectBasemapResult> {
-  const featuresByKind: FeaturesByKind = {};
-  let totalFeatures = 0;
-
-  for (const kind of exportKinds) {
-    if (!MAP_SPECIFICATIONS[specification].roadSurface && isOptionalKind(kind))
-      continue;
+  const kinds = exportKinds.filter(
+    (kind) =>
+      MAP_SPECIFICATIONS[specification].roadSurface || !isOptionalKind(kind)
+  );
+  for (const kind of kinds) {
     const spec = exportLayers[kind];
     if (!map.getSource(spec.source)) {
       if (isOptionalKind(kind)) continue;
@@ -44,8 +43,18 @@ export async function collectBasemapFeatures(
         message: "地図データの準備が完了してから保存してください",
       };
     }
+  }
 
-    const collected = await collectExportFeatures(map, kind);
+  const results = await Promise.all(
+    kinds.map(async (kind) => ({
+      kind,
+      result: await collectExportFeatures(map, kind),
+    }))
+  );
+  const featuresByKind: FeaturesByKind = {};
+  let totalFeatures = 0;
+
+  for (const { kind, result: collected } of results) {
     if (!collected.ok) {
       if (isOptionalKind(kind)) continue;
       if (collected.message === "このレイヤには保存できるデータがありません") {
