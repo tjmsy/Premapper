@@ -5,20 +5,14 @@ import { isomRoadSymbolId } from "./isom-roads";
 export const OPTBV_TEMPLATE_SYMBOL = {
   uncrossableWaterFill: 54,
   uncrossableWaterBank: 57,
-  crossableWaterFill: 59,
-  crossableWaterBorder: 60,
   smallWatercourse: 62,
   minorWatercourse: 63,
-  prominentWaterFeature: 74,
   railway: 125,
   tramway: 126,
   powerLine: 127,
   bridge: 130,
-  outOfBoundsArea: 139,
-  outOfBoundsBoundary: 140,
   buildingFill: 143,
   canopyFill: 146,
-  highTower: 149,
   prominentLine: 153,
   /** ISSprOM 506 Small unpaved footpath or track */
   footpath: 122,
@@ -41,7 +35,6 @@ export type OptbvFeatureRule = {
   symbolId: number;
   vtCodes?: readonly number[];
   vtRtcode?: string;
-  excludeVtRtcode?: string;
   excludeVtRtcodes?: readonly string[];
   excludeVtRailstates?: readonly string[];
 };
@@ -124,8 +117,7 @@ export const OPTBV_FEATURE_RULES: readonly OptbvFeatureRule[] = [
     layer: "RailCL",
     symbolId: OPTBV_TEMPLATE_SYMBOL.railway,
     vtCodes: [8201],
-    excludeVtRtcode: "路面",
-    excludeVtRtcodes: ["索道"],
+    excludeVtRtcodes: ["路面", "索道"],
     excludeVtRailstates: RAILCL_HIDDEN_STATES,
   },
   {
@@ -216,12 +208,6 @@ export function optbvFeatureRuleMatches(
   if (rule.vtRtcode != null && properties?.vt_rtcode !== rule.vtRtcode) {
     return false;
   }
-  if (
-    rule.excludeVtRtcode != null &&
-    properties?.vt_rtcode === rule.excludeVtRtcode
-  ) {
-    return false;
-  }
   if (rule.excludeVtRtcodes?.includes(String(properties?.vt_rtcode ?? ""))) {
     return false;
   }
@@ -252,22 +238,14 @@ function isspromSymbolIdForOptbvFeature(
 const ISOM_SYMBOL_BY_ISSPROM_ID: Record<number, number> = {
   54: 55,
   57: 58,
-  59: 60,
-  60: 61,
   62: 66,
   63: 67,
-  74: 78,
-  78: 93,
   125: 127,
   126: 127,
   127: 128,
   130: 132,
-  132: 132,
-  139: 142,
-  140: 143,
   143: 146,
   146: 152,
-  149: 156,
   153: 160,
   122: 120,
   157: 164,

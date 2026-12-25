@@ -22,7 +22,7 @@ import {
   indexContourLineLayer,
   isomRoadLayers,
   optbvFillLayers,
-  optbvLineAndPointLayers,
+  optbvLineLayers,
   pavedAreaFillLayer,
   roadEdgeLineLayer,
 } from "./map-style/issprom-preview";
@@ -37,7 +37,7 @@ const previewLayerIds = new Set(
     roadEdgeLineLayer(),
     ...isomRoadLayers(),
     ...optbvFillLayers(),
-    ...optbvLineAndPointLayers(),
+    ...optbvLineLayers(),
     ...ofmLandcoverPreviewLayers(),
   ].map((layer) => layer.id)
 );

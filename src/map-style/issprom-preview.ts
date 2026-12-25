@@ -9,7 +9,6 @@ import {
   type MapSpecificationId,
 } from "../map-specification";
 import type {
-  CircleLayerSpecification,
   FillLayerSpecification,
   FilterSpecification,
   ExpressionSpecification,
@@ -42,7 +41,6 @@ export const ISSPROM_PREVIEW_COLOR = {
   canopy: "#CCCCCC",
   outOfBounds: "#9EBA1D",
   waterUncrossable: "#00FFFF",
-  waterCrossable: "#B3FFFF",
   blue: "#00FFFF",
   tramway: "#808080",
   marsh: "#B8D4A8",
@@ -111,7 +109,6 @@ const OMAP_LINE_WIDTH_MM: Record<
     [FORM_LINE_LAYER_ID]: 0.15,
     "optbv-uncrossable-bank": 0.18,
     "optbv-uncrossable-coast": 0.18,
-    "optbv-crossable-water-border": 0.18,
     "optbv-small-watercourse": 0.21,
     "optbv-minor-watercourse": 0.21,
     "optbv-bridge": 0.4,
@@ -122,9 +119,7 @@ const OMAP_LINE_WIDTH_MM: Record<
     "optbv-power-line-railtrcl": 0.15,
     "optbv-power-line": 0.15,
     "optbv-cableway-railcl": 0.15,
-    "optbv-high-tower-line": 0.15,
     "optbv-prominent-line": 0.21,
-    "optbv-prominent-water-line": 0.21,
     [MAGNETIC_NORTH_LINE_LAYER_ID]: 0.14,
   },
   isom: {
@@ -133,7 +128,6 @@ const OMAP_LINE_WIDTH_MM: Record<
     [FORM_LINE_LAYER_ID]: 0.15,
     "optbv-uncrossable-bank": 0.27,
     "optbv-uncrossable-coast": 0.27,
-    "optbv-crossable-water-border": 0.27,
     "optbv-small-watercourse": 0.45,
     "optbv-minor-watercourse": 0.27,
     "optbv-bridge": 0.27,
@@ -144,9 +138,7 @@ const OMAP_LINE_WIDTH_MM: Record<
     "optbv-power-line-railtrcl": 0.21,
     "optbv-power-line": 0.21,
     "optbv-cableway-railcl": 0.21,
-    "optbv-high-tower-line": 0.27,
     "optbv-prominent-line": 0.21,
-    "optbv-prominent-water-line": 0.21,
     [MAGNETIC_NORTH_LINE_LAYER_ID]: 0.15,
   },
 };
@@ -203,13 +195,7 @@ export const OPTBV_RAIL_TRCL_MIN_ZOOM = OPTBV_VECTOR_MAXZOOM;
 /** BldA 用: z15 表示で z16 タイルを合成する MapLibre protocol */
 export const OPTBV_BLDA_UNDERZOOM_PROTOCOL = "optbv-bldA-underzoom";
 
-/**
- * プレビュー用ルール。書き出しと同じ OPTBV_FEATURE_RULES を使う。
- * z15 は RailCL、z16+ は RailTrCL（併用時はレイヤ min/maxzoom で切り替える）。
- */
-export const OPTBV_PREVIEW_RULES = OPTBV_FEATURE_RULES;
-
-/** プレビュー規則による symbol id。未割当は null */
+/** プレビュー規則による symbol id。未割当は null。書き出しと同じ OPTBV_FEATURE_RULES を使う。 */
 export function optbvPreviewSymbolId(
   properties: Record<string, unknown> | null
 ): number | null {
@@ -224,9 +210,6 @@ function ruleFilter(rule: OptbvFeatureRule): FilterSpecification {
   const parts: FilterSpecification[] = [];
   if (rule.vtRtcode != null) {
     parts.push(["==", ["get", "vt_rtcode"], rule.vtRtcode]);
-  }
-  if (rule.excludeVtRtcode != null) {
-    parts.push(["!=", ["get", "vt_rtcode"], rule.excludeVtRtcode]);
   }
   for (const routeCode of rule.excludeVtRtcodes ?? []) {
     parts.push(["!=", ["get", "vt_rtcode"], routeCode]);
@@ -247,9 +230,14 @@ function filtersForLayerSymbol(
   sourceLayer: string,
   symbolId: number
 ): FilterSpecification {
-  const filters = OPTBV_PREVIEW_RULES.filter(
+  const filters = OPTBV_FEATURE_RULES.filter(
     (rule) => rule.layer === sourceLayer && rule.symbolId === symbolId
   ).map(ruleFilter);
+  if (filters.length === 0) {
+    throw new Error(
+      `OPTBV プレビュー規則がありません（${sourceLayer}: ${symbolId}）`
+    );
+  }
   if (filters.length === 1) return filters[0]!;
   return ["any", ...filters] as FilterSpecification;
 }
@@ -422,12 +410,6 @@ export function optbvFillLayers(): FillLayerSpecification[] {
       54,
       ISSPROM_PREVIEW_COLOR.waterUncrossable
     ),
-    fillLayer(
-      "optbv-crossable-water-fill",
-      "WA",
-      59,
-      ISSPROM_PREVIEW_COLOR.waterCrossable
-    ),
     fillLayer("optbv-marsh-fill", "TpgphArea", 65, ISSPROM_PREVIEW_COLOR.marsh),
     fillLayer(
       "optbv-sandy-ground-fill",
@@ -452,32 +434,7 @@ export function optbvFillLayers(): FillLayerSpecification[] {
   ];
 }
 
-export function optbvLineAndPointLayers(): LayerSpecification[] {
-  const highTower: CircleLayerSpecification = {
-    id: "optbv-high-tower-point",
-    type: "circle",
-    minzoom: MIN_OMAP_OPTBV_ZOOM,
-    source: OPTBV_BASEMAP_SOURCE_ID,
-    "source-layer": "StrctLine",
-    filter: withGeometry("Point", filtersForLayerSymbol("StrctLine", 149)),
-    paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 3, 18, 5],
-      "circle-color": ISSPROM_PREVIEW_COLOR.black,
-    },
-  };
-  const prominentWater: CircleLayerSpecification = {
-    id: "optbv-prominent-water-point",
-    type: "circle",
-    minzoom: MIN_OMAP_OPTBV_ZOOM,
-    source: OPTBV_BASEMAP_SOURCE_ID,
-    "source-layer": "WStrL",
-    filter: withGeometry("Point", filtersForLayerSymbol("WStrL", 74)),
-    paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 18, 4],
-      "circle-color": ISSPROM_PREVIEW_COLOR.blue,
-    },
-  };
-
+export function optbvLineLayers(): LayerSpecification[] {
   return [
     lineLayer(
       CONTOUR_INSERT_BEFORE_LAYER_ID,
@@ -492,14 +449,6 @@ export function optbvLineAndPointLayers(): LayerSpecification[] {
       "Cstline",
       57,
       ISSPROM_PREVIEW_COLOR.black,
-      0.8,
-      1.4
-    ),
-    lineLayer(
-      "optbv-crossable-water-border",
-      "WL",
-      60,
-      ISSPROM_PREVIEW_COLOR.blue,
       0.8,
       1.4
     ),
@@ -645,14 +594,6 @@ export function optbvLineAndPointLayers(): LayerSpecification[] {
       optbvRailClLayerSource
     ),
     lineLayer(
-      "optbv-high-tower-line",
-      "StrctLine",
-      149,
-      ISSPROM_PREVIEW_COLOR.black,
-      1,
-      1.6
-    ),
-    lineLayer(
       "optbv-prominent-line",
       "StrctLine",
       153,
@@ -660,16 +601,6 @@ export function optbvLineAndPointLayers(): LayerSpecification[] {
       1,
       1.6
     ),
-    lineLayer(
-      "optbv-prominent-water-line",
-      "WStrL",
-      74,
-      ISSPROM_PREVIEW_COLOR.blue,
-      1,
-      1.6
-    ),
-    highTower,
-    prominentWater,
   ];
 }
 
@@ -760,7 +691,7 @@ export function magneticNorthLineLayer(): LineLayerSpecification {
 export function addIsspromBasemapLayers(map: MaplibreMap): void {
   for (const layer of optbvFillLayers()) map.addLayer(layer);
   map.addLayer(pavedAreaFillLayer());
-  for (const layer of optbvLineAndPointLayers()) map.addLayer(layer);
+  for (const layer of optbvLineLayers()) map.addLayer(layer);
   map.addLayer(roadEdgeLineLayer());
   map.addLayer(magneticNorthLineLayer());
 }
@@ -866,7 +797,7 @@ export function applyBasemapSpecification(
     )
   );
   applyOmapLineAppearance(map, specification);
-  for (const layer of [...optbvFillLayers(), ...optbvLineAndPointLayers()]) {
+  for (const layer of [...optbvFillLayers(), ...optbvLineLayers()]) {
     if ("source" in layer && layer.source === OPTBV_BASEMAP_SOURCE_ID) {
       const minzoom = layer.minzoom ?? MIN_OMAP_OPTBV_ZOOM;
       map.setLayerZoomRange(

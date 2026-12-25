@@ -11,7 +11,7 @@ import {
   contourLineLayer,
   indexContourLineLayer,
   optbvFillLayers,
-  optbvLineAndPointLayers,
+  optbvLineLayers,
   optbvPreviewSymbolId,
   optbvVectorSource,
 } from "./issprom-preview";
@@ -184,8 +184,22 @@ describe("optbvPreviewSymbolId", () => {
   });
 
   it("styles OPTBV as vector tile layers with source-layer", () => {
-    const layers = [...optbvFillLayers(), ...optbvLineAndPointLayers()];
+    const layers = [...optbvFillLayers(), ...optbvLineLayers()];
     expect(layers.length).toBeGreaterThan(0);
+    expect(
+      layers
+        .map((layer) => layer.id)
+        .filter((id) =>
+          [
+            "optbv-crossable-water-fill",
+            "optbv-crossable-water-border",
+            "optbv-high-tower-line",
+            "optbv-high-tower-point",
+            "optbv-prominent-water-line",
+            "optbv-prominent-water-point",
+          ].includes(id)
+        )
+    ).toEqual([]);
     for (const layer of layers) {
       const sourceLayer = "source-layer" in layer ? layer["source-layer"] : "";
       const expectedSource =
@@ -222,7 +236,7 @@ describe("optbvPreviewSymbolId", () => {
   });
 
   it("uses OMAP footpath dash and gap dimensions in the preview", () => {
-    const footpath = optbvLineAndPointLayers().find(
+    const footpath = optbvLineLayers().find(
       (layer) => layer.id === "optbv-footpath"
     );
     expect(footpath?.type).toBe("line");

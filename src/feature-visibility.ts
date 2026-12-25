@@ -162,10 +162,7 @@ function optbvRuleLabelLines(rule: OptbvFeatureRule): string[] {
   if (rule.layer === "RailCL") {
     const base = optbvVtCodeLabel("RailCL", rule.vtCodes?.[0] ?? 8201);
     if (rule.vtRtcode) return [`${base} vt_rtcode=${rule.vtRtcode}`];
-    const excluded = [
-      ...(rule.excludeVtRtcode != null ? [rule.excludeVtRtcode] : []),
-      ...(rule.excludeVtRtcodes ?? []),
-    ];
+    const excluded = rule.excludeVtRtcodes ?? [];
     return excluded.length > 0
       ? [`${base}（vt_rtcode=${excluded.join("・")}以外）`]
       : [base];

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { omsSymbolId } from "./oms-symbols";
-import { OPTBV_TEMPLATE_SYMBOL, symbolIdForOptbvFeature } from "./optbv-symbol";
+import {
+  isomSymbolIdForOptbvIsspromSymbol,
+  OPTBV_FEATURE_RULES,
+  OPTBV_TEMPLATE_SYMBOL,
+  symbolIdForOptbvFeature,
+} from "./optbv-symbol";
 
 describe("symbolIdForOptbvFeature", () => {
   it("maps BldA 3101 to building fill", () => {
@@ -234,6 +239,15 @@ describe("symbolIdForOptbvFeature", () => {
         vt_code: 5411,
       })
     ).toBeNull();
+  });
+
+  it("maps every OPTBV rule symbol to an ISOM template symbol", () => {
+    for (const rule of OPTBV_FEATURE_RULES) {
+      expect(
+        isomSymbolIdForOptbvIsspromSymbol(rule.symbolId),
+        String(rule.symbolId)
+      ).not.toBeNull();
+    }
   });
 
   it("returns null for unmapped features", () => {
