@@ -4,10 +4,10 @@ export const ISOM_ROAD_CODES = [2701, 2702, 2703, 2711, 2712, 2713] as const;
 /** 幅員階級に対応する紙面上の全幅（黒い縁を含む）とテンプレート ID。 */
 export const ISOM_ROAD_WIDTHS = [
   { rank: "3m未満", symbolId: 117, widthMm: 0.525, wide: false },
-  { rank: "3m-5.5m未満", symbolId: 117, widthMm: 0.525, wide: false },
-  { rank: "5.5m-13m未満", symbolId: 191, widthMm: 0.925, wide: true },
-  { rank: "13m-19.5m未満", symbolId: 192, widthMm: 1.625, wide: true },
-  { rank: "19.5m以上", symbolId: 193, widthMm: 2, wide: true },
+  { rank: "3m-5.5m未満", symbolId: 191, widthMm: 0.58, wide: true },
+  { rank: "5.5m-13m未満", symbolId: 192, widthMm: 0.925, wide: true },
+  { rank: "13m-19.5m未満", symbolId: 193, widthMm: 1.625, wide: true },
+  { rank: "19.5m以上", symbolId: 196, widthMm: 2, wide: true },
 ] as const;
 
 export const ISOM_UNKNOWN_ROAD = ISOM_ROAD_WIDTHS[0];

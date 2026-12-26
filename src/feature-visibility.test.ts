@@ -96,7 +96,7 @@ describe("feature visibility catalog", () => {
       omsSymbolsForFeatureVisibility("road", "isom", catalogs.isom).map(
         (symbol) => symbol.code
       )
-    ).toEqual(["503", "502.3", "502.4", "502.5"]);
+    ).toEqual(["503", "502.3", "502.4", "502.5", "502.6"]);
     expect(
       omsSymbolsForFeatureVisibility("boulder", "isom", catalogs.isom)
     ).toEqual([{ code: "208", name: "岩石地" }]);

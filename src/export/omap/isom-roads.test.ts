@@ -24,7 +24,9 @@ describe("ISOM road assignments", () => {
         "isom"
       );
     expect(mapRoad(2701)).toBe(117);
-    expect(mapRoad(2701, "5.5m-13m未満")).toBe(191);
+    expect(mapRoad(2701, "3m-5.5m未満")).toBe(191);
+    expect(mapRoad(2701, "5.5m-13m未満")).toBe(192);
+    expect(mapRoad(2701, "19.5m以上")).toBe(196);
     expect(mapRoad(2704, "19.5m以上")).toBeNull();
     expect(mapRoad(2724)).toBeNull();
     expect(mapRoad(2721)).toBe(120);

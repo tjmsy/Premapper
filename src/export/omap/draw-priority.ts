@@ -10,7 +10,7 @@ const ISSPROM_OMAP_DRAW_PRIORITY: readonly number[] = [
 const ISOM_OMAP_DRAW_PRIORITY: readonly number[] = [
   194, 195, 55, 60, 69, 79, 82, 81, 85, 51, 43, 52, 99, 100, 101, 103, 89, 112,
   142, 146, 152, 139, 58, 61, 66, 67, 78, 117, 120, 127, 128, 132, 143, 156,
-  160, 164, 166, 191, 192, 193, 6, 9, 23, 27, 29,
+  160, 164, 166, 191, 192, 193, 196, 6, 9, 23, 27, 29,
 ];
 
 export function omapSymbolDrawRank(

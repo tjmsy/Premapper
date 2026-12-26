@@ -38,7 +38,7 @@ describe("background and park template symbols", () => {
 
   it("appends park white and 520 olive to ISOM OMAP", () => {
     expect(colorCount(isomOmap)).toBe(37);
-    expect(symbolCount(isomOmap)).toBe(196);
+    expect(symbolCount(isomOmap)).toBe(197);
     expect(isomOmap).toContain('<color priority="35" name="White for park"');
     expect(isomOmap).toContain(
       '<color priority="36" name="Olive for background" c="0.38" m="0.27" y="0.886" k="0"'
@@ -68,7 +68,7 @@ describe("background and park template symbols", () => {
     );
 
     expect(colorCount(isomOms)).toBe(41);
-    expect(symbolCount(isomOms)).toBe(216);
+    expect(symbolCount(isomOms)).toBe(217);
     expect(isomOms).toContain(
       '<color priority="39" oms_color_number="112" name="公園用の白"'
     );

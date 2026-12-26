@@ -136,12 +136,12 @@ describe("ISOM 1:10000", () => {
       /<part name="default layer"><objects count="4">([\s\S]*?)<\/objects>/
     )?.[1];
     expect(body).toBeDefined();
-    expect(body).toContain('symbol="192"');
+    expect(body).toContain('symbol="193"');
     expect(body).toContain('symbol="4"');
     expect(body).toContain('symbol="166"');
     expect(body).toContain("0 0;10000 0;");
     expect(body).not.toContain('symbol="112"');
     expect(body).not.toContain('symbol="113"');
-    expect(isomTemplate).toContain('id="192" code="502.4"');
+    expect(isomTemplate).toContain('id="193" code="502.5"');
   });
 });

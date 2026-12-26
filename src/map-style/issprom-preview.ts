@@ -727,17 +727,14 @@ export function isomRoadLayers(): LineLayerSpecification[] {
     isWide: boolean,
     insetMm: number
   ): LineLayerSpecification {
-    const width = (factor: number): ExpressionSpecification => [
-      "match",
-      rank,
-      wide[0]!.rank,
-      (wide[0]!.widthMm - insetMm) * factor,
-      wide[1]!.rank,
-      (wide[1]!.widthMm - insetMm) * factor,
-      wide[2]!.rank,
-      (wide[2]!.widthMm - insetMm) * factor,
-      0.525 * factor,
-    ];
+    const width = (factor: number): ExpressionSpecification => {
+      const match: unknown[] = ["match", rank];
+      for (const entry of wide) {
+        match.push(entry.rank, (entry.widthMm - insetMm) * factor);
+      }
+      match.push(0.525 * factor);
+      return match as ExpressionSpecification;
+    };
     return {
       id,
       type: "line",

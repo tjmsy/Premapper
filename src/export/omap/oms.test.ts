@@ -98,7 +98,7 @@ describe("OMS export", () => {
     const objects = xml.match(
       /<part name="メインレイヤー"><objects count="8">([\s\S]*?)<\/objects>/
     )?.[1];
-    for (const id of [130, 211, 212, 213, 176, 4, 8]) {
+    for (const id of [130, 211, 212, 213, 216, 176, 4, 8]) {
       expect(objects).toContain(`symbol="${id}"`);
     }
     expect(xml).toContain('<georeferencing scale="10000"');
