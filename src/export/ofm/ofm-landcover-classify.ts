@@ -14,7 +14,6 @@ export type OfmLandcoverCategory =
   | "track"
   | "cultivated"
   | "orchard"
-  | "vineyard"
   | "marsh"
   | "sandy"
   | "boulder"
@@ -43,11 +42,10 @@ export const OFM_LANDCOVER_MATCHES: readonly OfmLandcoverMatch[] = [
     sourceLayer: "landcover",
     subclassIn: OFM_CULTIVATED_SUBCLASSES,
   },
-  { category: "orchard", sourceLayer: "landcover", subclassEquals: "orchard" },
   {
-    category: "vineyard",
+    category: "orchard",
     sourceLayer: "landcover",
-    subclassEquals: "vineyard",
+    subclassIn: ["orchard", "vineyard"],
   },
   { category: "marsh", sourceLayer: "landcover", classEquals: "wetland" },
   { category: "sandy", sourceLayer: "landcover", classEquals: "sand" },
@@ -196,7 +194,6 @@ const OMAP_SYMBOLS: Record<
   marsh: { issprom: [65], isom: [69] },
   cultivated: { issprom: [93, 94], isom: [99, 100] },
   orchard: { issprom: [95], isom: [101] },
-  vineyard: { issprom: [97], isom: [103] },
   shrubbery: { issprom: [86], isom: [89] },
   pitch: { issprom: [105], isom: [112] },
   track: { issprom: [105], isom: [112] },

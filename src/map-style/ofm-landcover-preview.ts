@@ -187,11 +187,7 @@ export function ofmLandcoverPreviewLayers(
     landcoverFill(
       "ofm-413-orchard",
       "landcover",
-      [
-        "any",
-        ofmMatchFilter("orchard"),
-        ofmMatchFilter("vineyard"),
-      ] as FilterSpecification,
+      ofmMatchFilter("orchard"),
       { "fill-color": OFM_PREVIEW_COLOR.orchard },
       minzoom
     ),

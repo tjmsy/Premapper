@@ -19,6 +19,15 @@ describe("classifyOfmLandcoverFeature", () => {
     );
   });
 
+  it("classifies orchard and vineyard as orchard", () => {
+    expect(
+      classifyOfmLandcoverFeature("landcover", { subclass: "orchard" })
+    ).toBe("orchard");
+    expect(
+      classifyOfmLandcoverFeature("landcover", { subclass: "vineyard" })
+    ).toBe("orchard");
+  });
+
   it("skips excluded grass subclasses", () => {
     expect(
       classifyOfmLandcoverFeature("landcover", {
@@ -63,6 +72,11 @@ describe("omapSymbolIdsForOfmCategory", () => {
     expect(omapSymbolIdsForOfmCategory("cultivated", "issprom")).toEqual([
       93, 94,
     ]);
+  });
+
+  it("maps orchard to 413 symbols", () => {
+    expect(omapSymbolIdsForOfmCategory("orchard", "issprom")).toEqual([95]);
+    expect(omapSymbolIdsForOfmCategory("orchard", "isom")).toEqual([101]);
   });
 
   it("maps every category to OMS template symbols", () => {

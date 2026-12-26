@@ -481,7 +481,7 @@ const FEATURE_VISIBILITY_ITEM_DEFS: readonly FeatureVisibilityItemDef[] = [
   {
     id: "orchard",
     source: "ofm",
-    label: ofmVisibilityLabel("orchard", "vineyard"),
+    label: ofmVisibilityLabel("orchard"),
     isomCode: 413,
     previewLayerIds: ["ofm-413-orchard"],
   },
@@ -684,22 +684,6 @@ function conditionsForItem(
       })),
     ];
   }
-  if (item.id === "orchard") {
-    return (["orchard", "vineyard"] as const).map((category) => {
-      const match = ofmLandcoverMatchForCategory(category);
-      const subclass = match.subclassEquals ?? category;
-      return {
-        id: `orchard:landcover:subclass:${subclass}`,
-        label: ofmLandcoverMatchLabel(match),
-        previewLayerIds: item.previewLayerIds,
-        match: {
-          type: "ofm-subclass" as const,
-          sourceLayer: "landcover" as const,
-          subclass,
-        },
-      };
-    });
-  }
   const categories = OFM_CATEGORIES_BY_FEATURE_ID[item.id];
   if (!categories) return [alwaysCondition(item)];
   const conditions: FeatureVisibilityCondition[] = [];
@@ -742,7 +726,7 @@ const OFM_CATEGORIES_BY_FEATURE_ID: Partial<
   "bare-rock": ["bare-rock"],
   "ofm-marsh": ["marsh"],
   cultivated: ["cultivated"],
-  orchard: ["orchard", "vineyard"],
+  orchard: ["orchard"],
   shrubbery: ["shrubbery"],
   pitch: ["pitch"],
   track: ["track"],

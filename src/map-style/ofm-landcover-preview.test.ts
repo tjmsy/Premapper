@@ -87,9 +87,9 @@ describe("ofmLandcoverPreviewLayers", () => {
     ]);
     const orchard = layers.find((layer) => layer.id === "ofm-413-orchard");
     expect(orchard?.filter).toEqual([
-      "any",
-      ["==", ["get", "subclass"], "orchard"],
-      ["==", ["get", "subclass"], "vineyard"],
+      "in",
+      ["get", "subclass"],
+      ["literal", ["orchard", "vineyard"]],
     ]);
   });
 

@@ -126,7 +126,7 @@ describe("feature visibility catalog", () => {
       omsSymbolsForFeatureVisibility("orchard", "isom", catalogs.isom).map(
         (symbol) => symbol.code
       )
-    ).toEqual(["413", "414"]);
+    ).toEqual(["413"]);
     for (const specification of ["isom", "issprom"] as const) {
       for (const item of FEATURE_VISIBILITY_ITEMS) {
         expect(

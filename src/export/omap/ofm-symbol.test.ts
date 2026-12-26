@@ -29,6 +29,32 @@ describe("mapOfmLandcoverForOmap", () => {
     expect(omsSymbolId("issprom", 93)).toBe(91);
   });
 
+  it("maps vineyard to orchard 413 symbols", () => {
+    const vineyard = {
+      type: "Feature" as const,
+      properties: { subclass: "vineyard" },
+      geometry: {
+        type: "Polygon" as const,
+        coordinates: [
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 0],
+          ],
+        ],
+      },
+    };
+    expect(
+      mapOfmLandcoverForOmap([vineyard], "issprom").map((item) => item.symbolId)
+    ).toEqual([95]);
+    expect(omsSymbolId("issprom", 95)).toBe(92);
+    expect(
+      mapOfmLandcoverForOmap([vineyard], "isom").map((item) => item.symbolId)
+    ).toEqual([101]);
+    expect(omsSymbolId("isom", 101)).toBe(114);
+  });
+
   it("maps wood to forest and drops unknown subclasses", () => {
     const mapped = mapOfmLandcoverForOmap(
       [
