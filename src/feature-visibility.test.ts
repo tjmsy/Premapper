@@ -147,6 +147,10 @@ describe("feature visibility catalog", () => {
     expect(labels.building).toBe(
       "BldA 3101 普通建物\nBldA 3102 堅ろう建物\nBldA 3103 高層建物"
     );
+    expect(labels["prominent-line"]).toBeUndefined();
+    expect(
+      FEATURE_VISIBILITY_ITEMS.some((item) => item.label.includes("坑口"))
+    ).toBe(false);
     expect(labels.road).toContain("RdCL 2701 ２条道路中心線 通常部");
     expect(labels.road).toContain("RdEdg 2201 道路縁 通常部 通常部");
     expect(labels.highway).toContain("RdCL 2701 ２条道路中心線 通常部");
@@ -215,6 +219,12 @@ describe("feature visibility catalog", () => {
     expect(
       optbvFeatureVisibilityId(
         { optbv_layer: "RdCL", vt_code: 2701, vt_rnkWidth: "5.5m-13m未満" },
+        "issprom"
+      )
+    ).toBeNull();
+    expect(
+      optbvFeatureVisibilityId(
+        { optbv_layer: "StrctLine", vt_code: 4202 },
         "issprom"
       )
     ).toBeNull();

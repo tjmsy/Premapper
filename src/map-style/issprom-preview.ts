@@ -133,7 +133,6 @@ const OMAP_LINE_WIDTH_MM: Record<
     "optbv-power-line-railtrcl": 0.15,
     "optbv-power-line": 0.15,
     "optbv-cableway-railcl": 0.15,
-    "optbv-prominent-line": 0.21,
     [MAGNETIC_NORTH_LINE_LAYER_ID]: 0.14,
   },
   isom: {
@@ -152,7 +151,6 @@ const OMAP_LINE_WIDTH_MM: Record<
     "optbv-power-line-railtrcl": 0.21,
     "optbv-power-line": 0.21,
     "optbv-cableway-railcl": 0.21,
-    "optbv-prominent-line": 0.21,
     [MAGNETIC_NORTH_LINE_LAYER_ID]: 0.15,
   },
 };
@@ -624,14 +622,6 @@ export function optbvLineLayers(): LayerSpecification[] {
       1.2,
       undefined,
       optbvRailClLayerSource
-    ),
-    lineLayer(
-      "optbv-prominent-line",
-      "StrctLine",
-      153,
-      ISSPROM_PREVIEW_COLOR.black,
-      1,
-      1.6
     ),
   ];
 }

@@ -16,7 +16,6 @@ export const OPTBV_OMAP_LAYER_NAMES = [
   "WStrA",
   "RailTrCL",
   "PwrTrnsmL",
-  "StrctLine",
   "StrctArea",
   "RdCL",
   "TpgphArea",

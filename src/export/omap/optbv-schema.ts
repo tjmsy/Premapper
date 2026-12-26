@@ -55,9 +55,6 @@ const OPTBV_VT_CODE_NAMES: Record<string, Record<number, string>> = {
   PwrTrnsmL: {
     8202: "送電線",
   },
-  StrctLine: {
-    4202: "坑口",
-  },
   RdCL: {
     2701: "２条道路中心線 通常部",
     2702: "２条道路中心線 雪覆い",

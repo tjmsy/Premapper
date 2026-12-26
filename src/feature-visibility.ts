@@ -72,7 +72,6 @@ export type FeatureVisibilityId =
   | "railway"
   | "tramway"
   | "power-line"
-  | "prominent-line"
   | "optbv-marsh"
   | "optbv-sandy"
   | "earth-bank"
@@ -169,7 +168,6 @@ const OPTBV_FEATURE_ID_BY_ISSPROM_SYMBOL: Record<number, FeatureVisibilityId> =
     125: "railway",
     126: "tramway",
     127: "power-line",
-    153: "prominent-line",
     65: "optbv-marsh",
     51: "optbv-sandy",
     9: "earth-bank",
@@ -395,13 +393,6 @@ const FEATURE_VISIBILITY_ITEM_DEFS: readonly FeatureVisibilityItemDef[] = [
     previewLayerIds: ["optbv-canopy-fill"],
   },
   {
-    id: "prominent-line",
-    source: "optbv",
-    label: optbvVisibilityLabel("prominent-line"),
-    isomCode: 528,
-    previewLayerIds: ["optbv-prominent-line"],
-  },
-  {
     id: "stairway",
     source: "optbv",
     label: optbvVisibilityLabel("stairway"),
@@ -538,8 +529,6 @@ function optbvPreviewLayerSource(layerId: string): string | null {
     case "optbv-rock-face-tag":
     case "optbv-rock-tag":
       return "TpgphLine";
-    case "optbv-prominent-line":
-      return "StrctLine";
     case "optbv-power-line":
       return "PwrTrnsmL";
     case ROAD_EDGE_LINE_LAYER_ID:

@@ -13,7 +13,6 @@ export const OPTBV_TEMPLATE_SYMBOL = {
   bridge: 130,
   buildingFill: 143,
   canopyFill: 146,
-  prominentLine: 153,
   /** ISSprOM 506 Small unpaved footpath or track */
   footpath: 122,
   /** ISSprOM 532.6 Stairway */
@@ -124,11 +123,6 @@ export const OPTBV_FEATURE_RULES: readonly OptbvFeatureRule[] = [
     layer: "PwrTrnsmL",
     symbolId: OPTBV_TEMPLATE_SYMBOL.powerLine,
     vtCodes: [8202],
-  },
-  {
-    layer: "StrctLine",
-    symbolId: OPTBV_TEMPLATE_SYMBOL.prominentLine,
-    vtCodes: [4202],
   },
   {
     layer: "RdCL",
@@ -246,7 +240,6 @@ const ISOM_SYMBOL_BY_ISSPROM_ID: Record<number, number> = {
   130: 132,
   143: 146,
   146: 152,
-  153: 160,
   122: 120,
   157: 164,
   65: 69,

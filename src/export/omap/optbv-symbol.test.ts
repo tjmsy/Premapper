@@ -230,6 +230,12 @@ describe("symbolIdForOptbvFeature", () => {
         vt_code: 4201,
       })
     ).toBeNull();
+    expect(
+      symbolIdForOptbvFeature({
+        optbv_layer: "StrctLine",
+        vt_code: 4202,
+      })
+    ).toBeNull();
   });
 
   it("does not map WStrA 5411 pier polygon to line bridge symbol", () => {

@@ -178,6 +178,10 @@ const samples: {
     symbolId: null,
   },
   {
+    properties: { optbv_layer: "StrctLine", vt_code: 4202 },
+    symbolId: null,
+  },
+  {
     properties: { optbv_layer: "StrctArea", vt_code: 4301 },
     symbolId: null,
   },
@@ -216,6 +220,7 @@ describe("optbvPreviewSymbolId", () => {
             "optbv-high-tower-point",
             "optbv-prominent-water-line",
             "optbv-prominent-water-point",
+            "optbv-prominent-line",
           ].includes(id)
         )
     ).toEqual([]);
