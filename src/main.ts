@@ -99,6 +99,7 @@ import {
   applyFeatureVisibility,
   defaultFeatureVisibility,
   filterBasemapFeaturesByKind,
+  isFeatureVisibilityConditionId,
   isFeatureVisibilityId,
   type FeatureVisibilityState,
 } from "./feature-visibility";
@@ -225,9 +226,15 @@ let featureVisibility: FeatureVisibilityState = defaultFeatureVisibility();
 function readFeatureVisibilityFromPanel(): FeatureVisibilityState {
   const next = defaultFeatureVisibility();
   for (const input of panel.featureVisibilityToggles) {
-    const id = input.dataset.featureId;
-    if (!isFeatureVisibilityId(id)) continue;
-    next[id] = input.checked;
+    const groupId = input.dataset.featureId;
+    if (isFeatureVisibilityId(groupId)) {
+      next.groups[groupId] = input.checked;
+      continue;
+    }
+    const conditionId = input.dataset.conditionId;
+    if (isFeatureVisibilityConditionId(conditionId)) {
+      next.conditions[conditionId] = input.checked;
+    }
   }
   return next;
 }
@@ -444,12 +451,28 @@ contourExportZoomSelect.addEventListener("change", () => {
   contourExportZoom = Number(contourExportZoomSelect.value);
 });
 
+function syncFeatureVisibilityConditionControls(): void {
+  for (const input of panel.featureVisibilityToggles) {
+    const groupId = input.dataset.featureId;
+    if (!isFeatureVisibilityId(groupId)) continue;
+    const item = input.closest(".feature-visibility-item");
+    if (!item) continue;
+    for (const condition of item.querySelectorAll<HTMLInputElement>(
+      "input[data-condition-id]"
+    )) {
+      condition.disabled = !input.checked;
+    }
+  }
+}
+
 for (const input of panel.featureVisibilityToggles) {
   input.addEventListener("change", () => {
     featureVisibility = readFeatureVisibilityFromPanel();
+    syncFeatureVisibilityConditionControls();
     syncFeatureVisibilityPreview();
   });
 }
+syncFeatureVisibilityConditionControls();
 
 function formatSteepness(value: number): string {
   return value.toFixed(2);

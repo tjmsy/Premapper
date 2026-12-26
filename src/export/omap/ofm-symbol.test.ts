@@ -113,7 +113,7 @@ describe("mapOfmLandcoverForOmap", () => {
 
   it("drops forest when the forest visibility item is off", () => {
     const visibility = defaultFeatureVisibility();
-    visibility.forest = false;
+    visibility.groups.forest = false;
     expect(
       mapOfmLandcoverForOmap(
         [

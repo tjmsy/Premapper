@@ -17,6 +17,7 @@ import type { MapExportFormat, MapSpecificationId } from "./map-specification";
 import {
   FEATURE_VISIBILITY_SOURCES,
   featureVisibilityClassificationsForSource,
+  featureVisibilityHasNestedConditions,
   isFeatureVisibilityId,
   omsSymbolsForFeatureVisibility,
 } from "./feature-visibility";
@@ -145,16 +146,36 @@ export function createMapToolsPanel(): MapToolsPanelElements {
                 <div class="feature-visibility-class">
                   <p class="feature-visibility-class-label">${group.classification.label}</p>
                   ${group.items
-                    .map(
-                      (item) => `
+                    .map((item) => {
+                      const nested = featureVisibilityHasNestedConditions(item);
+                      return `
+                  <div class="feature-visibility-item">
                   <label class="feature-visibility-toggle">
                     <input type="checkbox" data-feature-id="${item.id}" checked />
                     <span class="feature-visibility-text">
-                      <span class="feature-visibility-source">${item.label}</span>
-                      <span class="feature-visibility-oms" data-feature-oms="${item.id}"></span>
+                      ${
+                        nested
+                          ? ""
+                          : `<span class="feature-visibility-source">${item.label}</span>`
+                      }
+                      <span class="feature-visibility-oms" data-feature-oms="${item.id}">${item.isomCode}</span>
                     </span>
-                  </label>`
-                    )
+                  </label>
+                  ${
+                    nested
+                      ? `<div class="feature-visibility-conditions">${item.conditions
+                          .map(
+                            (condition) => `
+                    <label class="feature-visibility-toggle feature-visibility-condition">
+                      <input type="checkbox" data-condition-id="${condition.id}" checked />
+                      <span class="feature-visibility-source">${condition.label}</span>
+                    </label>`
+                          )
+                          .join("")}</div>`
+                      : ""
+                  }
+                  </div>`;
+                    })
                     .join("")}
                 </div>`
                   )
@@ -401,7 +422,7 @@ export function createMapToolsPanel(): MapToolsPanelElements {
     paperOrientation: requiredElement(root, "#export-paper-orientation"),
     featureVisibilityToggles: [
       ...root.querySelectorAll<HTMLInputElement>(
-        ".feature-visibility-toggle input[data-feature-id]"
+        ".feature-visibility-toggle input[data-feature-id], .feature-visibility-toggle input[data-condition-id]"
       ),
     ],
   };

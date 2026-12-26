@@ -47,10 +47,18 @@ const previewLayerIds = new Set(
 describe("feature visibility catalog", () => {
   it("defaults every feature to visible", () => {
     const visibility = defaultFeatureVisibility();
-    expect(Object.keys(visibility)).toHaveLength(
+    expect(Object.keys(visibility.groups)).toHaveLength(
       FEATURE_VISIBILITY_ITEMS.length
     );
-    expect(Object.values(visibility).every(Boolean)).toBe(true);
+    expect(Object.values(visibility.groups).every(Boolean)).toBe(true);
+    expect(Object.values(visibility.conditions).every(Boolean)).toBe(true);
+    expect(
+      FEATURE_VISIBILITY_ITEMS.find((item) => item.id === "building")
+        ?.conditions
+    ).toHaveLength(3);
+    expect(
+      FEATURE_VISIBILITY_ITEMS.find((item) => item.id === "forest")?.conditions
+    ).toHaveLength(1);
     expect(isFeatureVisibilityId("building")).toBe(true);
     expect(isFeatureVisibilityId("not-a-feature")).toBe(false);
   });
@@ -220,8 +228,8 @@ describe("feature visibility catalog", () => {
 
   it("hides mapped features when their catalog item is off", () => {
     const visibility = defaultFeatureVisibility();
-    visibility.building = false;
-    visibility.forest = false;
+    visibility.groups.building = false;
+    visibility.groups.forest = false;
     expect(
       isOptbvFeatureVisible(
         { optbv_layer: "BldA", vt_code: 3101 },
@@ -248,8 +256,8 @@ describe("feature visibility catalog", () => {
       geometry: { type: "LineString" as const, coordinates: [] },
     };
     const visibility = defaultFeatureVisibility();
-    visibility.contours = false;
-    visibility.road = false;
+    visibility.groups.contours = false;
+    visibility.groups.road = false;
     const filtered = filterBasemapFeaturesByKind(
       {
         contours: [line],
@@ -273,7 +281,7 @@ describe("feature visibility catalog", () => {
       geometry: { type: "LineString" as const, coordinates: [] },
     };
     const visibility = defaultFeatureVisibility();
-    visibility.highway = false;
+    visibility.groups.highway = false;
     const filtered = filterBasemapFeaturesByKind(
       {
         "paved-area": [line],
@@ -294,5 +302,62 @@ describe("feature visibility catalog", () => {
         visibility
       )
     ).toBe(false);
+  });
+
+  it("hides only the unchecked source condition inside a symbol group", () => {
+    const visibility = defaultFeatureVisibility();
+    visibility.conditions["building:BldA:3101"] = false;
+    expect(
+      isOptbvFeatureVisible(
+        { optbv_layer: "BldA", vt_code: 3101 },
+        "issprom",
+        visibility
+      )
+    ).toBe(false);
+    expect(
+      isOptbvFeatureVisible(
+        { optbv_layer: "BldA", vt_code: 3102 },
+        "issprom",
+        visibility
+      )
+    ).toBe(true);
+    visibility.conditions["cultivated:landcover:subclass:farm"] = false;
+    expect(
+      isOfmLandcoverFeatureVisible(
+        "landcover",
+        { subclass: "farm" },
+        visibility
+      )
+    ).toBe(false);
+    expect(
+      isOfmLandcoverFeatureVisible(
+        "landcover",
+        { subclass: "farmland" },
+        visibility
+      )
+    ).toBe(true);
+  });
+
+  it("drops only the hidden road-edge condition from export collections", () => {
+    const edge = (vt_code: number) => ({
+      type: "Feature" as const,
+      properties: { vt_code },
+      geometry: { type: "LineString" as const, coordinates: [] },
+    });
+    const visibility = defaultFeatureVisibility();
+    visibility.conditions["road:RdEdg:2201"] = false;
+    const filtered = filterBasemapFeaturesByKind(
+      {
+        "paved-area": [edge(2201)],
+        "road-edges": [edge(2201), edge(2203)],
+      },
+      visibility
+    );
+    expect(filtered.featuresByKind["paved-area"]).toHaveLength(1);
+    expect(
+      filtered.featuresByKind["road-edges"]?.map(
+        (feature) => feature.properties?.vt_code
+      )
+    ).toEqual([2203]);
   });
 });

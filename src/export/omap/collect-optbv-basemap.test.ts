@@ -45,7 +45,7 @@ describe("mapOptbvFeaturesForOmap", () => {
       properties: { optbv_layer: "BldA", vt_code: 3111 },
     };
     const visibility = defaultFeatureVisibility();
-    visibility.building = false;
+    visibility.groups.building = false;
     expect(
       mapOptbvFeaturesForOmap([building, canopy], "issprom", visibility).map(
         (item) => item.feature.properties?.vt_code

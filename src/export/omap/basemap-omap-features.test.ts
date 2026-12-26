@@ -42,11 +42,30 @@ describe("mergeBasemapOmapFeatures", () => {
 
   it("omits parks when park visibility is off", () => {
     const visibility = defaultFeatureVisibility();
-    visibility.park = false;
+    visibility.groups.park = false;
     const merged = mergeBasemapOmapFeatures([], [forest], "issprom", {
       parks: [park],
       visibility,
     });
     expect(merged.map((item) => item.symbolId)).toEqual([81]);
+  });
+
+  it("omits only the unchecked park source condition", () => {
+    const visibility = defaultFeatureVisibility();
+    visibility.conditions["park:landcover:class:park"] = false;
+    const garden: Feature = {
+      ...park,
+      properties: {
+        class: "grass",
+        subclass: "garden",
+        _ofmSourceLayer: "landcover",
+      },
+    };
+    const merged = mergeBasemapOmapFeatures([], [forest], "issprom", {
+      parks: [park, garden],
+      visibility,
+    });
+    expect(merged.map((item) => item.symbolId)).toEqual([186, 81]);
+    expect(merged[0]?.feature.properties?.subclass).toBe("garden");
   });
 });

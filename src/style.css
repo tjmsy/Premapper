@@ -359,6 +359,22 @@ select {
   accent-color: var(--accent);
 }
 
+.feature-visibility-item {
+  display: grid;
+  gap: 4px;
+}
+
+.feature-visibility-conditions {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 4px 24px;
+}
+
+.feature-visibility-condition {
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .export-range-settings {
   display: grid;
   min-width: 0;

@@ -1,6 +1,6 @@
 import type { Feature } from "geojson";
 import type { MapSpecificationId } from "../../map-specification";
-import { mapOfmLandcoverForOmap } from "./ofm-symbol";
+import { mapOfmLandcoverForOmap, sourceLayerOfOfmFeature } from "./ofm-symbol";
 import {
   mapOptbvFeaturesForOmap,
   sortOptbvOmapFeatures,
@@ -9,7 +9,7 @@ import {
 import { BACKGROUND_SYMBOL_ID, PARK_SYMBOL_ID } from "./symbols";
 import {
   defaultFeatureVisibility,
-  isFeatureVisible,
+  isOfmParkFeatureVisible,
   type FeatureVisibilityState,
 } from "../../feature-visibility";
 
@@ -34,13 +34,21 @@ export function mergeBasemapOmapFeatures(
       symbolId: BACKGROUND_SYMBOL_ID[specification],
     });
   }
-  if (isFeatureVisible(visibility, "park")) {
-    for (const park of extras.parks ?? []) {
-      mapped.push({
-        feature: park,
-        symbolId: PARK_SYMBOL_ID[specification],
-      });
+  for (const park of extras.parks ?? []) {
+    const properties = park.properties as Record<string, unknown> | undefined;
+    if (
+      !isOfmParkFeatureVisible(
+        sourceLayerOfOfmFeature(properties),
+        properties,
+        visibility
+      )
+    ) {
+      continue;
     }
+    mapped.push({
+      feature: park,
+      symbolId: PARK_SYMBOL_ID[specification],
+    });
   }
   return sortOptbvOmapFeatures(mapped, specification);
 }

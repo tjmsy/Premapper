@@ -1,4 +1,4 @@
-import type { Map as MaplibreMap } from "maplibre-gl";
+import type { FilterSpecification, Map as MaplibreMap } from "maplibre-gl";
 import type { MapSpecificationId } from "./map-specification";
 import {
   classifyOfmLandcoverFeature,
@@ -47,6 +47,8 @@ import {
   ISOM_ROAD_PREVIEW_LAYER_IDS,
   ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS,
   ISSPROM_ROAD_PREVIEW_LAYER_IDS,
+  PAVED_AREA_FILL_LAYER_ID,
+  ROAD_EDGE_LINE_LAYER_ID,
 } from "./preview-layer-ids";
 
 type FeaturesByKind = Partial<Record<ExportKind, Feature[]>>;
@@ -91,12 +93,36 @@ export type FeatureVisibilityId =
   | "pitch"
   | "track";
 
+export type FeatureVisibilityConditionMatch =
+  | { type: "optbv-vt"; layer: string; code: number }
+  | { type: "highway-motorway" }
+  | { type: "highway-rdctg" }
+  | {
+      type: "ofm-subclass";
+      sourceLayer: OfmLandcoverSourceLayer;
+      subclass: string;
+    }
+  | {
+      type: "ofm-class";
+      sourceLayer: OfmLandcoverSourceLayer;
+      className: string;
+    }
+  | { type: "always" };
+
+export type FeatureVisibilityCondition = {
+  id: string;
+  label: string;
+  previewLayerIds: readonly string[];
+  match: FeatureVisibilityConditionMatch;
+};
+
 export type FeatureVisibilityItem = {
   id: FeatureVisibilityId;
   source: FeatureVisibilitySourceId;
   label: string;
   isomCode: number;
   previewLayerIds: readonly string[];
+  conditions: readonly FeatureVisibilityCondition[];
 };
 
 export type FeatureVisibilityClassification = {
@@ -113,7 +139,12 @@ const ISOM_CLASSIFICATIONS: Record<number, string> = {
   8: "その他",
 };
 
-export type FeatureVisibilityState = Record<FeatureVisibilityId, boolean>;
+const HIGHWAY_CATEGORY = "高速自動車国道等";
+
+export type FeatureVisibilityState = {
+  groups: Record<FeatureVisibilityId, boolean>;
+  conditions: Record<string, boolean>;
+};
 
 export const FEATURE_VISIBILITY_SOURCES: readonly {
   id: FeatureVisibilitySourceId;
@@ -201,7 +232,9 @@ function ofmVisibilityLabel(
     .join("\n");
 }
 
-export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
+type FeatureVisibilityItemDef = Omit<FeatureVisibilityItem, "conditions">;
+
+const FEATURE_VISIBILITY_ITEM_DEFS: readonly FeatureVisibilityItemDef[] = [
   {
     id: "contours",
     source: "dem",
@@ -479,14 +512,222 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
   },
 ];
 
-const FEATURE_VISIBILITY_IDS = new Set<string>(
-  FEATURE_VISIBILITY_ITEMS.map((item) => item.id)
-);
+function optbvPreviewLayerSource(layerId: string): string | null {
+  switch (layerId) {
+    case "optbv-building-fill":
+    case "optbv-canopy-fill":
+      return "BldA";
+    case "optbv-uncrossable-water-fill":
+      return "WA";
+    case "optbv-uncrossable-bank":
+      return "WL";
+    case "optbv-uncrossable-coast":
+      return "Cstline";
+    case "optbv-small-watercourse":
+    case "optbv-minor-watercourse":
+      return "RvrCL";
+    case "optbv-bridge":
+      return "WStrL";
+    case "optbv-footpath":
+    case "optbv-stairway":
+      return "RdCL";
+    case "optbv-marsh-fill":
+    case "optbv-sandy-ground-fill":
+      return "TpgphArea";
+    case "optbv-earth-bank-tag":
+    case "optbv-rock-face-tag":
+    case "optbv-rock-tag":
+      return "TpgphLine";
+    case "optbv-prominent-line":
+      return "StrctLine";
+    case "optbv-power-line":
+      return "PwrTrnsmL";
+    case ROAD_EDGE_LINE_LAYER_ID:
+      return "RdEdg";
+    default:
+      break;
+  }
+  if (layerId.includes("railtrcl")) return "RailTrCL";
+  if (layerId.includes("railcl")) return "RailCL";
+  if (
+    (ISOM_ROAD_PREVIEW_LAYER_IDS as readonly string[]).includes(layerId) ||
+    (ISOM_HIGHWAY_PREVIEW_LAYER_IDS as readonly string[]).includes(layerId) ||
+    (ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS as readonly string[]).includes(layerId)
+  ) {
+    return "RdCL";
+  }
+  return null;
+}
 
-export function isFeatureVisibilityId(
-  id: string | undefined
-): id is FeatureVisibilityId {
-  return id != null && FEATURE_VISIBILITY_IDS.has(id);
+function previewLayersForOptbvSource(
+  item: FeatureVisibilityItemDef,
+  layer: string
+): string[] {
+  return item.previewLayerIds.filter(
+    (layerId) => optbvPreviewLayerSource(layerId) === layer
+  );
+}
+
+function alwaysCondition(
+  item: FeatureVisibilityItemDef
+): FeatureVisibilityCondition {
+  return {
+    id: item.id,
+    label: item.label,
+    previewLayerIds: item.previewLayerIds,
+    match: { type: "always" },
+  };
+}
+
+function optbvVtCondition(
+  groupId: FeatureVisibilityId,
+  layer: string,
+  code: number,
+  previewLayerIds: readonly string[]
+): FeatureVisibilityCondition {
+  return {
+    id: `${groupId}:${layer}:${code}`,
+    label: optbvVtCodeLabel(layer, code),
+    previewLayerIds,
+    match: { type: "optbv-vt", layer, code },
+  };
+}
+
+function conditionsForItem(
+  item: FeatureVisibilityItemDef
+): FeatureVisibilityCondition[] {
+  if (item.source === "dem") return [alwaysCondition(item)];
+  if (item.id === "road") {
+    return [
+      ...ISOM_ROAD_CODES.map((code) =>
+        optbvVtCondition("road", "RdCL", code, ISOM_ROAD_PREVIEW_LAYER_IDS)
+      ),
+      ...OPTBV_RDEDG_CODES.map((code) =>
+        optbvVtCondition("road", "RdEdg", code, [ROAD_EDGE_LINE_LAYER_ID])
+      ),
+    ];
+  }
+  if (item.id === "highway") {
+    const previewLayerIds = item.previewLayerIds;
+    return [
+      ...ISOM_ROAD_CODES.map((code) =>
+        optbvVtCondition("highway", "RdCL", code, previewLayerIds)
+      ),
+      {
+        id: "highway:vt_motorway:1",
+        label: "vt_motorway=1",
+        previewLayerIds,
+        match: { type: "highway-motorway" },
+      },
+      {
+        id: "highway:vt_rdctg:高速自動車国道等",
+        label: "vt_rdctg=高速自動車国道等",
+        previewLayerIds,
+        match: { type: "highway-rdctg" },
+      },
+    ];
+  }
+  if (item.source === "optbv") {
+    const symbolIds = new Set(optbvIsspromSymbolIds(item.id));
+    const conditions: FeatureVisibilityCondition[] = [];
+    for (const rule of OPTBV_FEATURE_RULES) {
+      if (!symbolIds.has(rule.symbolId)) continue;
+      const previewLayerIds = previewLayersForOptbvSource(item, rule.layer);
+      if (rule.layer === "RailCL") {
+        conditions.push({
+          id: `${item.id}:RailCL:${rule.vtRtcode ?? "other"}`,
+          label: optbvRuleLabelLines(rule)[0] ?? item.label,
+          previewLayerIds,
+          match: { type: "always" },
+        });
+        continue;
+      }
+      for (const code of [...(rule.vtCodes ?? [])].sort((a, b) => a - b)) {
+        conditions.push(
+          optbvVtCondition(item.id, rule.layer, code, previewLayerIds)
+        );
+      }
+    }
+    return conditions.length > 0 ? conditions : [alwaysCondition(item)];
+  }
+  if (item.id === "park") {
+    return [
+      {
+        id: "park:landcover:class:park",
+        label: ofmLandcoverClassLabel("park"),
+        previewLayerIds: ["ofm-801-park-landcover"],
+        match: {
+          type: "ofm-class",
+          sourceLayer: "landcover",
+          className: "park",
+        },
+      },
+      ...OFM_PARK_LANDCOVER_SUBCLASSES.map((subclass) => ({
+        id: `park:landcover:subclass:${subclass}`,
+        label: ofmLandcoverSubclassLabel(subclass),
+        previewLayerIds: ["ofm-801-park-landcover"],
+        match: {
+          type: "ofm-subclass" as const,
+          sourceLayer: "landcover" as const,
+          subclass,
+        },
+      })),
+      ...OFM_PARK_LANDUSE_CLASSES.map((className) => ({
+        id: `park:landuse:class:${className}`,
+        label: ofmLanduseClassLabel(className),
+        previewLayerIds: ["ofm-801-park-landuse"],
+        match: {
+          type: "ofm-class" as const,
+          sourceLayer: "landuse" as const,
+          className,
+        },
+      })),
+    ];
+  }
+  if (item.id === "orchard") {
+    return (["orchard", "vineyard"] as const).map((category) => {
+      const match = ofmLandcoverMatchForCategory(category);
+      const subclass = match.subclassEquals ?? category;
+      return {
+        id: `orchard:landcover:subclass:${subclass}`,
+        label: ofmLandcoverMatchLabel(match),
+        previewLayerIds: item.previewLayerIds,
+        match: {
+          type: "ofm-subclass" as const,
+          sourceLayer: "landcover" as const,
+          subclass,
+        },
+      };
+    });
+  }
+  const categories = OFM_CATEGORIES_BY_FEATURE_ID[item.id];
+  if (!categories) return [alwaysCondition(item)];
+  const conditions: FeatureVisibilityCondition[] = [];
+  for (const category of categories) {
+    const match = ofmLandcoverMatchForCategory(category);
+    if (match.subclassIn) {
+      for (const subclass of match.subclassIn) {
+        conditions.push({
+          id: `${item.id}:${match.sourceLayer}:subclass:${subclass}`,
+          label: `${match.sourceLayer} subclass=${subclass}`,
+          previewLayerIds: item.previewLayerIds,
+          match: {
+            type: "ofm-subclass",
+            sourceLayer: match.sourceLayer,
+            subclass,
+          },
+        });
+      }
+      continue;
+    }
+    conditions.push({
+      id: `${item.id}:${category}`,
+      label: ofmLandcoverMatchLabel(match),
+      previewLayerIds: item.previewLayerIds,
+      match: { type: "always" },
+    });
+  }
+  return conditions.length > 0 ? conditions : [alwaysCondition(item)];
 }
 
 const OFM_CATEGORIES_BY_FEATURE_ID: Partial<
@@ -507,6 +748,44 @@ const OFM_CATEGORIES_BY_FEATURE_ID: Partial<
   track: ["track"],
 };
 
+export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] =
+  FEATURE_VISIBILITY_ITEM_DEFS.map((item) => ({
+    ...item,
+    conditions: conditionsForItem(item),
+  }));
+
+const FEATURE_VISIBILITY_IDS = new Set<string>(
+  FEATURE_VISIBILITY_ITEMS.map((item) => item.id)
+);
+
+const FEATURE_VISIBILITY_ITEM_BY_ID = Object.fromEntries(
+  FEATURE_VISIBILITY_ITEMS.map((item) => [item.id, item])
+) as Record<FeatureVisibilityId, FeatureVisibilityItem>;
+
+const FEATURE_VISIBILITY_CONDITION_IDS = new Set(
+  FEATURE_VISIBILITY_ITEMS.flatMap((item) =>
+    item.conditions.map((condition) => condition.id)
+  )
+);
+
+export function isFeatureVisibilityId(
+  id: string | undefined
+): id is FeatureVisibilityId {
+  return id != null && FEATURE_VISIBILITY_IDS.has(id);
+}
+
+export function isFeatureVisibilityConditionId(
+  id: string | undefined
+): id is string {
+  return id != null && FEATURE_VISIBILITY_CONDITION_IDS.has(id);
+}
+
+export function featureVisibilityHasNestedConditions(
+  item: FeatureVisibilityItem
+): boolean {
+  return item.conditions.length >= 2;
+}
+
 const OFM_FEATURE_ID_BY_CATEGORY = Object.fromEntries(
   Object.entries(OFM_CATEGORIES_BY_FEATURE_ID).flatMap(([id, categories]) =>
     (categories ?? []).map((category) => [category, id])
@@ -514,9 +793,16 @@ const OFM_FEATURE_ID_BY_CATEGORY = Object.fromEntries(
 ) as Record<OfmLandcoverCategory, FeatureVisibilityId>;
 
 export function defaultFeatureVisibility(): FeatureVisibilityState {
-  return Object.fromEntries(
-    FEATURE_VISIBILITY_ITEMS.map((item) => [item.id, true])
-  ) as FeatureVisibilityState;
+  return {
+    groups: Object.fromEntries(
+      FEATURE_VISIBILITY_ITEMS.map((item) => [item.id, true])
+    ) as Record<FeatureVisibilityId, boolean>,
+    conditions: Object.fromEntries(
+      FEATURE_VISIBILITY_ITEMS.flatMap((item) =>
+        item.conditions.map((condition) => [condition.id, true])
+      )
+    ),
+  };
 }
 
 export function isomClassificationForCode(
@@ -623,7 +909,35 @@ export function isFeatureVisible(
   visibility: FeatureVisibilityState,
   id: FeatureVisibilityId
 ): boolean {
-  return visibility[id] !== false;
+  return visibility.groups[id] !== false;
+}
+
+export function isFeatureConditionVisible(
+  visibility: FeatureVisibilityState,
+  conditionId: string
+): boolean {
+  return visibility.conditions[conditionId] !== false;
+}
+
+function matchedConditionsVisible(
+  visibility: FeatureVisibilityState,
+  groupId: FeatureVisibilityId,
+  conditionIds: readonly string[]
+): boolean {
+  if (!isFeatureVisible(visibility, groupId)) return false;
+  return conditionIds.every((id) => isFeatureConditionVisible(visibility, id));
+}
+
+function vtCodeOf(properties: Record<string, unknown> | null): number | null {
+  const raw = properties?.vt_code;
+  if (raw == null || raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+function isMotorwayFlag(properties: Record<string, unknown>): boolean {
+  const motorway = properties.vt_motorway;
+  return motorway === 1 || motorway === "1";
 }
 
 export function optbvFeatureVisibilityId(
@@ -645,6 +959,46 @@ export function optbvFeatureVisibilityId(
   return OPTBV_FEATURE_ID_BY_ISSPROM_SYMBOL[symbolId] ?? null;
 }
 
+function optbvMatchedConditionIds(
+  properties: Record<string, unknown> | null,
+  groupId: FeatureVisibilityId
+): string[] {
+  const item = FEATURE_VISIBILITY_ITEM_BY_ID[groupId];
+  if (groupId === "highway" && properties) {
+    const ids: string[] = [];
+    const code = vtCodeOf(properties);
+    if (code != null) ids.push(`highway:RdCL:${code}`);
+    if (isMotorwayFlag(properties)) ids.push("highway:vt_motorway:1");
+    if (properties.vt_rdctg === HIGHWAY_CATEGORY) {
+      ids.push("highway:vt_rdctg:高速自動車国道等");
+    }
+    return ids;
+  }
+  if (groupId === "road" && properties) {
+    const code = vtCodeOf(properties);
+    return code == null ? [] : [`road:RdCL:${code}`];
+  }
+  const layer =
+    typeof properties?.optbv_layer === "string" ? properties.optbv_layer : "";
+  if (layer === "RailCL") {
+    return item.conditions
+      .filter((condition) =>
+        condition.previewLayerIds.some((id) => id.includes("railcl"))
+      )
+      .map((condition) => condition.id);
+  }
+  const code = vtCodeOf(properties);
+  if (code == null) return [];
+  return item.conditions
+    .filter(
+      (condition) =>
+        condition.match.type === "optbv-vt" &&
+        condition.match.layer === layer &&
+        condition.match.code === code
+    )
+    .map((condition) => condition.id);
+}
+
 export function ofmLandcoverFeatureVisibilityId(
   sourceLayer: OfmLandcoverSourceLayer,
   properties: Record<string, unknown> | null | undefined
@@ -653,13 +1007,62 @@ export function ofmLandcoverFeatureVisibilityId(
   return category ? OFM_FEATURE_ID_BY_CATEGORY[category] : null;
 }
 
+function ofmLandcoverMatchedConditionIds(
+  sourceLayer: OfmLandcoverSourceLayer,
+  properties: Record<string, unknown> | null | undefined,
+  groupId: FeatureVisibilityId
+): string[] {
+  const item = FEATURE_VISIBILITY_ITEM_BY_ID[groupId];
+  const subclass = String(properties?.subclass ?? "");
+  const matched = item.conditions.filter((condition) => {
+    const match = condition.match;
+    if (match.type === "always") return true;
+    if (match.type === "ofm-subclass") {
+      return match.sourceLayer === sourceLayer && match.subclass === subclass;
+    }
+    if (match.type === "ofm-class") {
+      return (
+        match.sourceLayer === sourceLayer &&
+        match.className === String(properties?.class ?? "")
+      );
+    }
+    return false;
+  });
+  return matched.map((condition) => condition.id);
+}
+
+export function ofmParkMatchedConditionIds(
+  sourceLayer: OfmLandcoverSourceLayer,
+  properties: Record<string, unknown> | null | undefined
+): string[] {
+  const cls = String(properties?.class ?? "");
+  const sub = String(properties?.subclass ?? "");
+  const ids: string[] = [];
+  if (sourceLayer === "landuse") {
+    if ((OFM_PARK_LANDUSE_CLASSES as readonly string[]).includes(cls)) {
+      ids.push(`park:landuse:class:${cls}`);
+    }
+    return ids;
+  }
+  if (cls === "park") ids.push("park:landcover:class:park");
+  if ((OFM_PARK_LANDCOVER_SUBCLASSES as readonly string[]).includes(sub)) {
+    ids.push(`park:landcover:subclass:${sub}`);
+  }
+  return ids;
+}
+
 export function isOptbvFeatureVisible(
   properties: Record<string, unknown> | null,
   specification: MapSpecificationId,
   visibility: FeatureVisibilityState
 ): boolean {
   const id = optbvFeatureVisibilityId(properties, specification);
-  return id == null || isFeatureVisible(visibility, id);
+  if (id == null) return true;
+  return matchedConditionsVisible(
+    visibility,
+    id,
+    optbvMatchedConditionIds(properties, id)
+  );
 }
 
 export function isOfmLandcoverFeatureVisible(
@@ -668,7 +1071,42 @@ export function isOfmLandcoverFeatureVisible(
   visibility: FeatureVisibilityState
 ): boolean {
   const id = ofmLandcoverFeatureVisibilityId(sourceLayer, properties);
-  return id == null || isFeatureVisible(visibility, id);
+  if (id == null) return true;
+  return matchedConditionsVisible(
+    visibility,
+    id,
+    ofmLandcoverMatchedConditionIds(sourceLayer, properties, id)
+  );
+}
+
+export function isOfmParkFeatureVisible(
+  sourceLayer: OfmLandcoverSourceLayer,
+  properties: Record<string, unknown> | null | undefined,
+  visibility: FeatureVisibilityState
+): boolean {
+  return matchedConditionsVisible(
+    visibility,
+    "park",
+    ofmParkMatchedConditionIds(sourceLayer, properties)
+  );
+}
+
+export function isRoadEdgeFeatureVisible(
+  properties: Record<string, unknown> | null | undefined,
+  visibility: FeatureVisibilityState
+): boolean {
+  if (!isFeatureVisible(visibility, "road")) return false;
+  const code = vtCodeOf((properties ?? null) as Record<string, unknown> | null);
+  if (code == null) return true;
+  return isFeatureConditionVisible(visibility, `road:RdEdg:${code}`);
+}
+
+function anyRoadEdgeConditionVisible(
+  visibility: FeatureVisibilityState
+): boolean {
+  return OPTBV_RDEDG_CODES.some((code) =>
+    isFeatureConditionVisible(visibility, `road:RdEdg:${code}`)
+  );
 }
 
 function previewLayerVisible(
@@ -683,7 +1121,16 @@ function previewLayerVisible(
       specification === "isom"
         ? ISOM_ROAD_PREVIEW_LAYER_IDS
         : ISSPROM_ROAD_PREVIEW_LAYER_IDS;
-    return (roadLayerIds as readonly string[]).includes(layerId);
+    if (!(roadLayerIds as readonly string[]).includes(layerId)) return false;
+    if (
+      specification === "issprom" &&
+      (layerId === PAVED_AREA_FILL_LAYER_ID ||
+        layerId === ROAD_EDGE_LINE_LAYER_ID) &&
+      !anyRoadEdgeConditionVisible(visibility)
+    ) {
+      return false;
+    }
+    return true;
   }
   if (item.id === "highway") {
     const highwayLayerIds =
@@ -695,6 +1142,134 @@ function previewLayerVisible(
   return true;
 }
 
+function vtCodeIn(codes: readonly number[]): FilterSpecification {
+  return ["in", ["to-number", ["get", "vt_code"]], ["literal", [...codes]]];
+}
+
+function extraFilterForPreviewLayer(
+  item: FeatureVisibilityItem,
+  layerId: string,
+  visibility: FeatureVisibilityState
+): FilterSpecification | null | false {
+  if (item.id === "road" && layerId === PAVED_AREA_FILL_LAYER_ID) return null;
+  const layerConditions = item.conditions.filter((condition) =>
+    condition.previewLayerIds.includes(layerId)
+  );
+  if (layerConditions.length === 0) return null;
+  const visible = layerConditions.filter((condition) =>
+    isFeatureConditionVisible(visibility, condition.id)
+  );
+  if (visible.length === 0) return false;
+  if (visible.length === layerConditions.length) return null;
+
+  if (item.id === "highway") {
+    const parts: FilterSpecification[] = [];
+    const visibleCodes = visible
+      .filter((condition) => condition.match.type === "optbv-vt")
+      .map((condition) =>
+        condition.match.type === "optbv-vt" ? condition.match.code : 0
+      );
+    const allCodes = layerConditions.filter(
+      (condition) => condition.match.type === "optbv-vt"
+    );
+    if (visibleCodes.length === 0) return false;
+    if (visibleCodes.length < allCodes.length)
+      parts.push(vtCodeIn(visibleCodes));
+    if (
+      !visible.some((condition) => condition.match.type === "highway-motorway")
+    ) {
+      parts.push(["!=", ["to-number", ["get", "vt_motorway"]], 1]);
+    }
+    if (
+      !visible.some((condition) => condition.match.type === "highway-rdctg")
+    ) {
+      parts.push(["!=", ["get", "vt_rdctg"], HIGHWAY_CATEGORY]);
+    }
+    if (
+      !visible.some(
+        (condition) => condition.match.type === "highway-motorway"
+      ) &&
+      !visible.some((condition) => condition.match.type === "highway-rdctg")
+    ) {
+      return false;
+    }
+    if (parts.length === 0) return null;
+    return (
+      parts.length === 1 ? parts[0]! : ["all", ...parts]
+    ) as FilterSpecification;
+  }
+
+  if (item.id === "park" && layerId === "ofm-801-park-landcover") {
+    const parts: FilterSpecification[] = [];
+    for (const condition of layerConditions) {
+      if (isFeatureConditionVisible(visibility, condition.id)) continue;
+      if (condition.match.type === "ofm-class") {
+        parts.push(["!=", ["get", "class"], condition.match.className]);
+      }
+      if (condition.match.type === "ofm-subclass") {
+        parts.push(["!=", ["get", "subclass"], condition.match.subclass]);
+      }
+    }
+    if (parts.length === 0) return null;
+    return (
+      parts.length === 1 ? parts[0]! : ["all", ...parts]
+    ) as FilterSpecification;
+  }
+
+  const vtCodes = visible.flatMap((condition) =>
+    condition.match.type === "optbv-vt" ? [condition.match.code] : []
+  );
+  if (vtCodes.length > 0) return vtCodeIn(vtCodes);
+
+  const subclasses = visible.flatMap((condition) =>
+    condition.match.type === "ofm-subclass" ? [condition.match.subclass] : []
+  );
+  if (subclasses.length > 0) {
+    return ["in", ["get", "subclass"], ["literal", subclasses]];
+  }
+
+  const classNames = visible.flatMap((condition) =>
+    condition.match.type === "ofm-class" ? [condition.match.className] : []
+  );
+  if (classNames.length > 0) {
+    return ["in", ["get", "class"], ["literal", classNames]];
+  }
+
+  return null;
+}
+
+const previewBaseFilters = new WeakMap<
+  MaplibreMap,
+  Map<string, FilterSpecification | undefined>
+>();
+
+function baseFilterForLayer(
+  map: MaplibreMap,
+  layerId: string
+): FilterSpecification | undefined {
+  let filters = previewBaseFilters.get(map);
+  if (!filters) {
+    filters = new Map();
+    previewBaseFilters.set(map, filters);
+  }
+  if (!filters.has(layerId)) {
+    filters.set(
+      layerId,
+      map.getFilter(layerId) as FilterSpecification | undefined
+    );
+  }
+  return filters.get(layerId);
+}
+
+function combinedFilter(
+  base: FilterSpecification | undefined,
+  extra: FilterSpecification | null
+): FilterSpecification | null {
+  if (extra == null) return base ?? null;
+  if (base == null) return extra;
+  return ["all", base, extra] as FilterSpecification;
+}
+
 export function applyFeatureVisibility(
   map: MaplibreMap,
   visibility: FeatureVisibilityState,
@@ -703,13 +1278,20 @@ export function applyFeatureVisibility(
   for (const item of FEATURE_VISIBILITY_ITEMS) {
     for (const layerId of item.previewLayerIds) {
       if (!map.getLayer(layerId)) continue;
-      map.setLayoutProperty(
-        layerId,
-        "visibility",
-        previewLayerVisible(item, layerId, visibility, specification)
-          ? "visible"
-          : "none"
-      );
+      const base = baseFilterForLayer(map, layerId);
+      if (!previewLayerVisible(item, layerId, visibility, specification)) {
+        map.setLayoutProperty(layerId, "visibility", "none");
+        map.setFilter(layerId, base ?? null);
+        continue;
+      }
+      const extra = extraFilterForPreviewLayer(item, layerId, visibility);
+      if (extra === false) {
+        map.setLayoutProperty(layerId, "visibility", "none");
+        map.setFilter(layerId, base ?? null);
+        continue;
+      }
+      map.setLayoutProperty(layerId, "visibility", "visible");
+      map.setFilter(layerId, combinedFilter(base, extra));
     }
   }
 }
@@ -724,9 +1306,21 @@ export function filterBasemapFeaturesByKind(
     delete next["index-contours"];
   }
   if (!isFeatureVisible(visibility, "formlines")) delete next.formlines;
-  if (!isFeatureVisible(visibility, "road")) {
+  if (
+    !isFeatureVisible(visibility, "road") ||
+    !anyRoadEdgeConditionVisible(visibility)
+  ) {
     delete next["paved-area"];
     delete next["road-edges"];
+  } else if (next["road-edges"]) {
+    const edges = next["road-edges"].filter((feature) =>
+      isRoadEdgeFeatureVisible(
+        feature.properties as Record<string, unknown> | null,
+        visibility
+      )
+    );
+    if (edges.length === 0) delete next["road-edges"];
+    else next["road-edges"] = edges;
   }
   const totalFeatures = Object.values(next).reduce(
     (sum, features) => sum + (features?.length ?? 0),
