@@ -85,16 +85,16 @@ export function collectCachedOfm(
   }
 
   const tuple = asBboxTuple(bbox);
-  const intersects = (feature: Feature): boolean => {
-    return (
-      feature.geometry != null &&
-      geometryIntersectsBbox(feature.geometry, tuple)
-    );
-  };
+  const intersects = (feature: Feature): boolean =>
+    feature.geometry != null && geometryIntersectsBbox(feature.geometry, tuple);
   const areas = collectOfmLandcoverAndParkFromMap(map);
   return {
-    landcover: areas.landcover.filter(intersects),
-    park: areas.park.filter(intersects),
+    landcover: areas.landcover
+      .filter(intersects)
+      .flatMap((feature) => clipFeatureToBbox(feature, tuple)),
+    park: areas.park
+      .filter(intersects)
+      .flatMap((feature) => clipFeatureToBbox(feature, tuple)),
   };
 }
 
