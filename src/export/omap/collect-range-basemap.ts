@@ -121,7 +121,8 @@ export async function collectRangeBasemap(
     if (
       totalFeatures === 0 &&
       optbvFeatures.length === 0 &&
-      ofmAreas.landcover.length === 0
+      ofmAreas.landcover.length === 0 &&
+      ofmAreas.park.length === 0
     ) {
       return {
         ok: false,
