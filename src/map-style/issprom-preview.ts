@@ -15,7 +15,6 @@ import type {
   LayerSpecification,
   LineLayerSpecification,
   Map as MaplibreMap,
-  SymbolLayerSpecification,
   VectorSourceSpecification,
 } from "maplibre-gl";
 import { MIN_OMAP_OPTBV_ZOOM } from "../export/basemap-zoom";
@@ -222,12 +221,6 @@ function vtCodeIn(codes: readonly number[]): FilterSpecification {
 }
 
 const HIGHWAY_CATEGORY = "高速自動車国道等";
-export const HIGHWAY_CROSS_IMAGE_ID = "highway-cross";
-const HIGHWAY_CROSS_IMAGE_SIZE = 64;
-/** OMAP 709 のハッチ間隔。プレビューでは視認できるよう 2 倍にする。 */
-const HIGHWAY_CROSS_SIZE_MM = { isom: 1.2, issprom: 0.8 } as const;
-const HIGHWAY_CROSS_PREVIEW_SCALE = 2;
-const HIGHWAY_CROSS_STROKE_RATIO = 0.375 / 1.2;
 
 function highwayRoadFilter(): FilterSpecification {
   return [
@@ -739,88 +732,13 @@ function roadRankExpression(): ExpressionSpecification {
   return ["coalesce", ["get", "vt_rnkwidth"], ["get", "vt_rnkWidth"], ""];
 }
 
-export function addHighwayCrossImage(map: MaplibreMap): void {
-  if (map.hasImage(HIGHWAY_CROSS_IMAGE_ID)) return;
-  const size = HIGHWAY_CROSS_IMAGE_SIZE;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("高速道路の×印を描けません");
-  context.strokeStyle = ISSPROM_PREVIEW_COLOR.coursePurple;
-  context.lineWidth = size * HIGHWAY_CROSS_STROKE_RATIO;
-  context.lineCap = "butt";
-  const inset = context.lineWidth / 2;
-  context.beginPath();
-  context.moveTo(inset, inset);
-  context.lineTo(size - inset, size - inset);
-  context.moveTo(size - inset, inset);
-  context.lineTo(inset, size - inset);
-  context.stroke();
-  map.addImage(HIGHWAY_CROSS_IMAGE_ID, context.getImageData(0, 0, size, size));
-}
-
-function highwayCrossSizePx(sizeMm: number, factor: number): number {
-  return sizeMm * factor;
-}
-
-function highwayCrossOverlayLayer(options: {
-  id: string;
-  sizeMm: number;
-  widthScale: number;
-  minzoom: number;
-  filter: FilterSpecification;
-}): SymbolLayerSpecification {
-  const size = (factor: number) =>
-    highwayCrossSizePx(options.sizeMm, factor) *
-    options.widthScale *
-    HIGHWAY_CROSS_PREVIEW_SCALE;
-  return {
-    id: options.id,
-    type: "symbol",
-    source: OPTBV_BASEMAP_SOURCE_ID,
-    "source-layer": "RdCL",
-    minzoom: options.minzoom,
-    filter: options.filter,
-    layout: {
-      visibility: "none",
-      "icon-image": HIGHWAY_CROSS_IMAGE_ID,
-      "icon-size": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        14,
-        size(2) / HIGHWAY_CROSS_IMAGE_SIZE,
-        18,
-        size(8) / HIGHWAY_CROSS_IMAGE_SIZE,
-      ],
-      "symbol-placement": "line",
-      "symbol-spacing": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        14,
-        size(2),
-        18,
-        size(8),
-      ],
-      // 線上配置は text-size@z18 でアイコン幅を見積もるため、既定値だと間隔が広がる。
-      "text-size": 1,
-      "icon-allow-overlap": true,
-      "icon-ignore-placement": true,
-      "icon-rotation-alignment": "viewport",
-    },
-  };
-}
-
 function roadPreviewLayers(options: {
   ids: readonly [string, string, string];
   overlayId?: string;
   highway: boolean;
   widthScale: number;
   minzoom: number;
-  crossSizeMm?: number;
-}): LayerSpecification[] {
+}): LineLayerSpecification[] {
   const wide = ISOM_ROAD_WIDTHS.filter((entry) => entry.wide);
   const rank = roadRankExpression();
   const wideFilter: ExpressionSpecification = [
@@ -878,26 +796,38 @@ function roadPreviewLayers(options: {
       },
     };
   }
-  const layers: LayerSpecification[] = [
+  const layers = [
     layer(options.ids[0], "#000000", true, 0),
     layer(options.ids[1], "#E8AD80", true, 0.42),
     layer(options.ids[2], "#000000", false, 0),
   ];
-  if (options.overlayId && options.crossSizeMm != null) {
-    layers.push(
-      highwayCrossOverlayLayer({
-        id: options.overlayId,
-        sizeMm: options.crossSizeMm,
-        widthScale: options.widthScale,
-        minzoom: options.minzoom,
-        filter: [
-          "all",
-          ["==", ["geometry-type"], "LineString"],
-          roadFilter,
-          highwayFilter,
-        ] as FilterSpecification,
-      })
-    );
+  if (options.overlayId) {
+    layers.push({
+      id: options.overlayId,
+      type: "line",
+      source: OPTBV_BASEMAP_SOURCE_ID,
+      "source-layer": "RdCL",
+      minzoom: options.minzoom,
+      filter: [
+        "all",
+        ["==", ["geometry-type"], "LineString"],
+        roadFilter,
+        highwayFilter,
+      ] as FilterSpecification,
+      layout: { visibility: "none", "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": ISSPROM_PREVIEW_COLOR.coursePurple,
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          14,
+          0.35 * 2 * options.widthScale,
+          18,
+          0.35 * 8 * options.widthScale,
+        ],
+      },
+    });
   }
   return layers;
 }
@@ -908,10 +838,10 @@ export function isomRoadLayers(): LineLayerSpecification[] {
     highway: false,
     widthScale: 1,
     minzoom: 14,
-  }) as LineLayerSpecification[];
+  });
 }
 
-export function highwayPreviewLayers(): LayerSpecification[] {
+export function highwayPreviewLayers(): LineLayerSpecification[] {
   return [
     ...roadPreviewLayers({
       ids: [
@@ -923,7 +853,6 @@ export function highwayPreviewLayers(): LayerSpecification[] {
       highway: true,
       widthScale: 1,
       minzoom: 14,
-      crossSizeMm: HIGHWAY_CROSS_SIZE_MM.isom,
     }),
     ...roadPreviewLayers({
       ids: [
@@ -935,7 +864,6 @@ export function highwayPreviewLayers(): LayerSpecification[] {
       highway: true,
       widthScale: 2.5,
       minzoom: 15,
-      crossSizeMm: HIGHWAY_CROSS_SIZE_MM.issprom,
     }),
   ];
 }

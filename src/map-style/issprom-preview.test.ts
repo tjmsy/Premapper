@@ -256,12 +256,10 @@ describe("optbvPreviewSymbolId", () => {
 
   it("keeps highways off the ordinary ISOM road layers", () => {
     const ordinary = JSON.stringify(isomRoadLayers()[0]?.filter);
-    const overlayLayer = highwayPreviewLayers().find(
+    const overlay = highwayPreviewLayers().find(
       (layer) => layer.id === "isom-highway-overlay"
     );
-    const highway = JSON.stringify(
-      overlayLayer && "filter" in overlayLayer ? overlayLayer.filter : undefined
-    );
+    const highway = JSON.stringify(overlay?.filter);
     expect(ordinary).toContain("vt_motorway");
     expect(ordinary).toContain("高速自動車国道等");
     expect(ordinary).toContain("!=");
@@ -272,24 +270,8 @@ describe("optbvPreviewSymbolId", () => {
         (layer) => layer.id === "issprom-highway-overlay"
       )
     ).toBe(true);
-    const overlay = highwayPreviewLayers().find(
-      (layer) => layer.id === "isom-highway-overlay"
-    );
-    expect(overlay?.type).toBe("symbol");
-    if (overlay?.type === "symbol") {
-      expect(overlay.layout?.["icon-image"]).toBe("highway-cross");
-      expect(overlay.layout?.["symbol-placement"]).toBe("line");
-      expect(overlay.layout?.["text-size"]).toBe(1);
-      expect(overlay.layout?.["symbol-spacing"]).toEqual([
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        14,
-        4.8,
-        18,
-        19.2,
-      ]);
-    }
+    expect(overlay?.type).toBe("line");
+    expect(overlay?.paint?.["line-color"]).toBe("#A626FF");
   });
 
   it("uses OMAP footpath dash and gap dimensions in the preview", () => {
