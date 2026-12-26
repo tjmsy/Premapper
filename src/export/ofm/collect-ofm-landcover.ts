@@ -4,7 +4,6 @@ import type { Map } from "maplibre-gl";
 import { PbfReader } from "pbf";
 import { dedupeFeatures } from "../dedupe-features";
 import { collectSourceFeatures } from "../collect";
-import { clipFeatureToBbox } from "../clip-feature-to-bbox";
 import { OPENFREEMAP_VECTOR_SOURCE_ID } from "./landcover-constants";
 import {
   classifyOfmLandcoverFeature,
@@ -225,13 +224,11 @@ async function fetchPolygonPartsForBbox(options: {
   }
   const merged = tileFeatures.flat();
 
-  return dedupeFeatures(merged)
-    .filter(
-      (feature) =>
-        feature.geometry?.type === "Polygon" &&
-        geometryIntersectsBbox(feature.geometry, options.clipToBbox)
-    )
-    .flatMap((feature) => clipFeatureToBbox(feature, options.clipToBbox));
+  return dedupeFeatures(merged).filter(
+    (feature) =>
+      feature.geometry?.type === "Polygon" &&
+      geometryIntersectsBbox(feature.geometry, options.clipToBbox)
+  );
 }
 
 export async function fetchOfmLandcoverForBbox(options: {
