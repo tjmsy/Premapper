@@ -256,10 +256,11 @@ describe("optbvPreviewSymbolId", () => {
 
   it("keeps highways off the ordinary ISOM road layers", () => {
     const ordinary = JSON.stringify(isomRoadLayers()[0]?.filter);
+    const overlayLayer = highwayPreviewLayers().find(
+      (layer) => layer.id === "isom-highway-overlay"
+    );
     const highway = JSON.stringify(
-      highwayPreviewLayers().find(
-        (layer) => layer.id === "isom-highway-overlay"
-      )?.filter
+      overlayLayer && "filter" in overlayLayer ? overlayLayer.filter : undefined
     );
     expect(ordinary).toContain("vt_motorway");
     expect(ordinary).toContain("高速自動車国道等");
@@ -271,6 +272,23 @@ describe("optbvPreviewSymbolId", () => {
         (layer) => layer.id === "issprom-highway-overlay"
       )
     ).toBe(true);
+    const overlay = highwayPreviewLayers().find(
+      (layer) => layer.id === "isom-highway-overlay"
+    );
+    expect(overlay?.type).toBe("symbol");
+    if (overlay?.type === "symbol") {
+      expect(overlay.layout?.["icon-image"]).toBe("highway-cross");
+      expect(overlay.layout?.["symbol-placement"]).toBe("line");
+      expect(overlay.layout?.["symbol-spacing"]).toEqual([
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        14,
+        2.4,
+        18,
+        9.6,
+      ]);
+    }
   });
 
   it("uses OMAP footpath dash and gap dimensions in the preview", () => {

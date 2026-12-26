@@ -112,6 +112,7 @@ import {
   applyOfmLandcoverPreviewSpecification,
 } from "./map-style/ofm-landcover-preview";
 import {
+  addHighwayCrossImage,
   addIsspromBasemapLayers,
   applyBasemapSpecification,
   highwayPreviewLayers,
@@ -495,6 +496,7 @@ map.on("load", () => {
   });
   addOfmLandcoverPreviewLayers(map, undefined, mapSpecification);
   addIsspromBasemapLayers(map);
+  addHighwayCrossImage(map);
   for (const layer of [...isomRoadLayers(), ...highwayPreviewLayers()])
     map.addLayer(layer, MAGNETIC_NORTH_LINE_LAYER_ID);
 

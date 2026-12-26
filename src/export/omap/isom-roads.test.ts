@@ -38,7 +38,14 @@ describe("ISOM road assignments", () => {
     expect(symbolIdForOptbvFeature(highway, "isom")).toBe(197);
     expect(symbolIdForOptbvFeature(highway, "issprom")).toBe(191);
     expect(templateXml).toContain('<symbol type="16" id="197" code="503.1"');
-    expect(isspromTemplate).toContain('<symbol type="16" id="191" code="503.1"');
+    expect(isspromTemplate).toContain(
+      '<symbol type="16" id="191" code="503.1"'
+    );
+    expect(templateXml).toContain('segment_length="1200"');
+    expect(templateXml).toContain('line_width="375"');
+    expect(templateXml).toContain(">600 -600;-600 600;<");
+    expect(isspromTemplate).toContain('segment_length="800"');
+    expect(isspromTemplate).toContain(">400 -400;-400 400;<");
     expect(
       symbolIdForOptbvFeature(
         {
