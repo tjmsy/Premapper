@@ -174,6 +174,44 @@ describe("OMS export", () => {
     expect(roadEdge).not.toMatch(/ 2;<\/coords>/);
     expect(isOmsAreaSymbol(symbolTypes, "issprom", 103)).toBe(true);
     expect(isOmsAreaSymbol(symbolTypes, "issprom", 113)).toBe(false);
+    expect(isOmsAreaSymbol(symbolTypes, "issprom", 212)).toBe(false);
+  });
+
+  it("exports ISSprOM highway centerlines as open OMS lines", () => {
+    const highway: Feature = {
+      ...line,
+      properties: {
+        optbv_layer: "RdCL",
+        vt_code: 2701,
+        vt_rnkwidth: "3m未満",
+        vt_motorway: "1",
+      },
+    };
+    const xml = buildBasemapOmapXml(
+      isspromTemplate,
+      {
+        "paved-area": [area],
+        "road-edges": [line],
+      },
+      6677,
+      center,
+      {
+        specification: "issprom",
+        format: "oms",
+        orientation: { grivationDeg: 0 },
+      },
+      [{ feature: highway, symbolId: 191 }]
+    );
+    const objects = xml.match(
+      /<part name="メインレイヤー"><objects count="3">([\s\S]*?)<\/objects>/
+    )?.[1];
+    expect(objects).toContain('symbol="212"');
+    expect(objects).toContain('symbol="103"');
+    const highwayObject = objects?.match(
+      /<object type="1" symbol="212"><coords count="2">([\s\S]*?)<\/coords>/
+    )?.[1];
+    expect(highwayObject).toBeDefined();
+    expect(highwayObject).not.toMatch(/ 2;/);
   });
 
   it("maps ISOM boulder, bare rock and scrub to the matching OMS codes", () => {

@@ -26,6 +26,18 @@ describe("omapSymbolDrawRank", () => {
     );
   });
 
+  it("draws highway symbols above ordinary roads and paved areas", () => {
+    expect(omapSymbolDrawRank(196, "isom")).toBeLessThan(
+      omapSymbolDrawRank(197, "isom")
+    );
+    expect(omapSymbolDrawRank(105, "issprom")).toBeLessThan(
+      omapSymbolDrawRank(191, "issprom")
+    );
+    expect(omapSymbolDrawRank(108, "issprom")).toBeLessThan(
+      omapSymbolDrawRank(191, "issprom")
+    );
+  });
+
   it("does not treat ISOM-only ids as high priority on ISSprOM", () => {
     expect(omapSymbolDrawRank(79, "issprom")).toBe(
       omapSymbolDrawRank(999, "issprom")

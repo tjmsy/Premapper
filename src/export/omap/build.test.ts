@@ -144,4 +144,30 @@ describe("ISOM 1:10000", () => {
     expect(body).not.toContain('symbol="113"');
     expect(isomTemplate).toContain('id="193" code="502.5"');
   });
+
+  it("exports highway centerlines with the dedicated ISOM symbol", () => {
+    const road = lineFeature(0, 0, 100, 0);
+    road.properties = {
+      optbv_layer: "RdCL",
+      vt_code: 2701,
+      vt_rnkwidth: "3m未満",
+      vt_motorway: 1,
+    };
+    const xml = buildBasemapOmapXml(
+      isomTemplate,
+      {},
+      6677,
+      { lon: 139.833333333333, lat: 36 },
+      {
+        specification: "isom",
+        orientation: { grivationDeg: 0 },
+      },
+      mapOptbvFeaturesForOmap([road], "isom")
+    );
+    const body = xml.match(
+      /<part name="default layer"><objects count="\d+">([\s\S]*?)<\/objects>/
+    )?.[1];
+    expect(body).toContain('symbol="197"');
+    expect(body).not.toContain('symbol="117"');
+  });
 });

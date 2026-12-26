@@ -1,5 +1,5 @@
 import type { MapSpecificationId } from "../../map-specification";
-import { isomRoadSymbolId } from "./isom-roads";
+import { roadCenterlineSymbolId } from "./isom-roads";
 
 /** ISSprOM 2019_4000.omap の symbol id（CRT の ISSprOM code → テンプレート id） */
 export const OPTBV_TEMPLATE_SYMBOL = {
@@ -266,8 +266,8 @@ export function symbolIdForOptbvFeature(
   properties: Record<string, unknown> | null,
   specification: MapSpecificationId = "issprom"
 ): number | null {
-  if (specification === "isom" && properties?.optbv_layer === "RdCL") {
-    const road = isomRoadSymbolId(properties);
+  if (properties?.optbv_layer === "RdCL") {
+    const road = roadCenterlineSymbolId(properties, specification);
     if (road !== null) return road;
   }
   const symbolId = isspromSymbolIdForOptbvFeature(properties);

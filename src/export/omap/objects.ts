@@ -3,7 +3,11 @@ import {
   type MapExportFormat,
   type MapSpecificationId,
 } from "../../map-specification";
-import { isOmsAreaSymbol, omsSymbolId } from "./oms-symbols";
+import {
+  isOmsAreaSymbol,
+  omsSymbolId,
+  type OmsSymbolKind,
+} from "./oms-symbols";
 import type { ExportKind } from "../types";
 import {
   coordCountFromEncoded,
@@ -134,7 +138,7 @@ function resolveOmapObjectEncoding(
   symbolId: number,
   specification: MapSpecificationId,
   format: MapExportFormat,
-  omsSymbolTypeById: ReadonlyMap<number, number> | undefined,
+  omsSymbolTypeById: ReadonlyMap<number, OmsSymbolKind> | undefined,
   omapAreaPredicate: (omapSymbolId: number) => boolean
 ): { outputSymbolId: number; asArea: boolean } {
   const outputSymbolId =
@@ -156,7 +160,7 @@ export function featureToObjectXml(
   ref: ProjectedRef,
   specification: MapSpecificationId = "issprom",
   format: MapExportFormat = "omap",
-  omsSymbolTypeById?: ReadonlyMap<number, number>
+  omsSymbolTypeById?: ReadonlyMap<number, OmsSymbolKind>
 ): string[] {
   if (!feature.geometry) return [];
   const { outputSymbolId, asArea } = resolveOmapObjectEncoding(
@@ -181,7 +185,7 @@ export function featuresToObjectXml(
   ref: ProjectedRef,
   specification: MapSpecificationId = "issprom",
   format: MapExportFormat = "omap",
-  omsSymbolTypeById?: ReadonlyMap<number, number>
+  omsSymbolTypeById?: ReadonlyMap<number, OmsSymbolKind>
 ): string[] {
   const symbolId =
     specification === "isom" ? isomSymbolIdByKind[kind] : symbolIdByKind[kind];
@@ -214,7 +218,7 @@ export function mappedFeaturesToObjectXml(
   ref: ProjectedRef,
   specification: MapSpecificationId = "issprom",
   format: MapExportFormat = "omap",
-  omsSymbolTypeById?: ReadonlyMap<number, number>
+  omsSymbolTypeById?: ReadonlyMap<number, OmsSymbolKind>
 ): string[] {
   const result: string[] = [];
   for (const { feature, symbolId } of mapped) {
@@ -233,8 +237,8 @@ export function mappedFeaturesToObjectXml(
 }
 
 function requireOmsSymbolTypes(
-  symbolTypes: ReadonlyMap<number, number> | undefined
-): ReadonlyMap<number, number> {
+  symbolTypes: ReadonlyMap<number, OmsSymbolKind> | undefined
+): ReadonlyMap<number, OmsSymbolKind> {
   if (!symbolTypes) throw new Error("OMS 記号テンプレートが必要です");
   return symbolTypes;
 }

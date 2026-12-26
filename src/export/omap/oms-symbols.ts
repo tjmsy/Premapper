@@ -157,10 +157,43 @@ export function omsSymbolCatalogFromTemplate(
   return catalog;
 }
 
+export type OmsSymbolKind = {
+  type: number;
+  area: boolean;
+};
+
+function topLevelSymbolXml(templateXml: string, id: number): string | null {
+  const start = templateXml.search(
+    new RegExp(`<symbol\\b[^>]*\\bid="${id}"[^>]*>`)
+  );
+  if (start < 0) return null;
+  let depth = 0;
+  const tag = /<\/?symbol\b[^>]*>/g;
+  tag.lastIndex = start;
+  for (let match = tag.exec(templateXml); match; match = tag.exec(templateXml)) {
+    depth += match[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return templateXml.slice(start, match.index + match[0].length);
+  }
+  return null;
+}
+
+function combinedSymbolIsArea(
+  xml: string,
+  types: ReadonlyMap<number, number>,
+  areaById: Map<number, boolean>
+): boolean {
+  if (xml.includes("<area_symbol")) return true;
+  for (const [, partId] of xml.matchAll(/<part\b[^>]*\bsymbol="([0-9]+)"/g)) {
+    const id = Number(partId);
+    if (areaById.get(id) === true || types.get(id) === 4) return true;
+  }
+  return false;
+}
+
 export function omsSymbolTypes(
   templateXml: string,
   specification: MapSpecificationId
-): ReadonlyMap<number, number> {
+): ReadonlyMap<number, OmsSymbolKind> {
   const types = new Map<number, number>();
   for (const [, attributes] of templateXml.matchAll(/<symbol\b([^>]*)>/g)) {
     const type = Number(attributes.match(/\btype="([0-9]+)"/)?.[1]);
@@ -171,19 +204,39 @@ export function omsSymbolTypes(
   if (types.size === 0) {
     throw new Error(`OMS テンプレートに記号がありません（${specification}）`);
   }
-  return types;
+  const areaById = new Map<number, boolean>();
+  for (const [id, type] of types) {
+    areaById.set(id, type === 4);
+  }
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [id, type] of types) {
+      if (type !== 16 || areaById.get(id)) continue;
+      const xml = topLevelSymbolXml(templateXml, id);
+      if (xml && combinedSymbolIsArea(xml, types, areaById)) {
+        areaById.set(id, true);
+        changed = true;
+      }
+    }
+  }
+  const kinds = new Map<number, OmsSymbolKind>();
+  for (const [id, type] of types) {
+    kinds.set(id, { type, area: areaById.get(id) === true });
+  }
+  return kinds;
 }
 
 export function isOmsAreaSymbol(
-  symbolTypes: ReadonlyMap<number, number>,
+  symbolTypes: ReadonlyMap<number, OmsSymbolKind>,
   specification: MapSpecificationId,
   symbolId: number
 ): boolean {
-  const type = symbolTypes.get(symbolId);
-  if (type === undefined) {
+  const kind = symbolTypes.get(symbolId);
+  if (kind === undefined) {
     throw new Error(
       `OMS テンプレートに記号がありません（${specification}: ${symbolId}）`
     );
   }
-  return type === 4 || type === 16;
+  return kind.area;
 }
