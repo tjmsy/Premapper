@@ -17,7 +17,7 @@ function symbolCount(xml: string): number {
 describe("background and park template symbols", () => {
   it("appends park white and 520 olive to ISSprOM OMAP", () => {
     expect(colorCount(isspromOmap)).toBe(34);
-    expect(symbolCount(isspromOmap)).toBe(187);
+    expect(symbolCount(isspromOmap)).toBe(196);
     expect(isspromOmap).toContain('<color priority="32" name="White for park"');
     expect(isspromOmap).toContain(
       '<color priority="33" name="Olive for background" c="0.38" m="0.27" y="0.886" k="0"'
@@ -38,7 +38,7 @@ describe("background and park template symbols", () => {
 
   it("appends park white and 520 olive to ISOM OMAP", () => {
     expect(colorCount(isomOmap)).toBe(37);
-    expect(symbolCount(isomOmap)).toBe(197);
+    expect(symbolCount(isomOmap)).toBe(202);
     expect(isomOmap).toContain('<color priority="35" name="White for park"');
     expect(isomOmap).toContain(
       '<color priority="36" name="Olive for background" c="0.38" m="0.27" y="0.886" k="0"'
@@ -53,7 +53,7 @@ describe("background and park template symbols", () => {
 
   it("appends matching OMS colors and maps OMAP ids", () => {
     expect(colorCount(isspromOms)).toBe(43);
-    expect(symbolCount(isspromOms)).toBe(208);
+    expect(symbolCount(isspromOms)).toBe(217);
     expect(isspromOms).toContain(
       '<color priority="41" oms_color_number="112" name="公園用の白"'
     );
@@ -68,7 +68,7 @@ describe("background and park template symbols", () => {
     );
 
     expect(colorCount(isomOms)).toBe(41);
-    expect(symbolCount(isomOms)).toBe(217);
+    expect(symbolCount(isomOms)).toBe(222);
     expect(isomOms).toContain(
       '<color priority="39" oms_color_number="112" name="公園用の白"'
     );
