@@ -12,6 +12,8 @@ import {
   indexContourLineLayer,
   optbvFillLayers,
   optbvLineLayers,
+  highwayPreviewLayers,
+  isomRoadLayers,
   optbvPreviewSymbolId,
   optbvVectorSource,
 } from "./issprom-preview";
@@ -83,6 +85,23 @@ const samples: {
   {
     properties: { optbv_layer: "RdCL", vt_code: 2722 },
     symbolId: OPTBV_TEMPLATE_SYMBOL.footpath,
+  },
+  {
+    properties: {
+      optbv_layer: "RdCL",
+      vt_code: 2701,
+      vt_rnkwidth: "3m未満",
+      vt_motorway: 1,
+    },
+    symbolId: 191,
+  },
+  {
+    properties: {
+      optbv_layer: "RdCL",
+      vt_code: 2701,
+      vt_rnkwidth: "5.5m-13m未満",
+    },
+    symbolId: null,
   },
   {
     properties: { optbv_layer: "RdCL", vt_code: 2731 },
@@ -233,6 +252,25 @@ describe("optbvPreviewSymbolId", () => {
       ["to-number", ["get", "level"]],
       1,
     ]);
+  });
+
+  it("keeps highways off the ordinary ISOM road layers", () => {
+    const ordinary = JSON.stringify(isomRoadLayers()[0]?.filter);
+    const highway = JSON.stringify(
+      highwayPreviewLayers().find(
+        (layer) => layer.id === "isom-highway-overlay"
+      )?.filter
+    );
+    expect(ordinary).toContain("vt_motorway");
+    expect(ordinary).toContain("高速自動車国道等");
+    expect(ordinary).toContain("!=");
+    expect(highway).toContain("vt_motorway");
+    expect(highway).toContain("高速自動車国道等");
+    expect(
+      highwayPreviewLayers().some(
+        (layer) => layer.id === "issprom-highway-overlay"
+      )
+    ).toBe(true);
   });
 
   it("uses OMAP footpath dash and gap dimensions in the preview", () => {

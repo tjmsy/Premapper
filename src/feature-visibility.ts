@@ -13,8 +13,11 @@ import {
   OFM_PARK_LANDUSE_CLASSES,
 } from "./export/ofm/landcover-constants";
 import {
+  HIGHWAY_SYMBOL_IDS,
   ISOM_ROAD_CODES,
   ISOM_ROAD_WIDTHS,
+  isGeneralRoadCenterline,
+  isHighwayRoad,
   isomRoadSymbolId,
 } from "./export/omap/isom-roads";
 import { omsSymbolId, type OmsSymbolLabel } from "./export/omap/oms-symbols";
@@ -40,7 +43,9 @@ import {
   CONTOUR_LINE_LAYER_ID,
   FORM_LINE_LAYER_ID,
   INDEX_CONTOUR_LINE_LAYER_ID,
+  ISOM_HIGHWAY_PREVIEW_LAYER_IDS,
   ISOM_ROAD_PREVIEW_LAYER_IDS,
+  ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS,
   ISSPROM_ROAD_PREVIEW_LAYER_IDS,
 } from "./preview-layer-ids";
 
@@ -59,6 +64,7 @@ export type FeatureVisibilityId =
   | "minor-watercourse"
   | "bridge"
   | "road"
+  | "highway"
   | "footpath"
   | "stairway"
   | "railway"
@@ -163,6 +169,9 @@ function optbvRuleLabelLines(rule: OptbvFeatureRule): string[] {
 function optbvVisibilityLabel(id: FeatureVisibilityId): string {
   if (id === "road") {
     return `${optbvVtCodeLabels("RdCL", ISOM_ROAD_CODES)}\n${optbvVtCodeLabels("RdEdg", OPTBV_RDEDG_CODES)}`;
+  }
+  if (id === "highway") {
+    return `${optbvVtCodeLabels("RdCL", ISOM_ROAD_CODES)}\nvt_motorway=1\nvt_rdctg=高速自動車国道等`;
   }
   const symbolIds = new Set(optbvIsspromSymbolIds(id));
   return OPTBV_FEATURE_RULES.filter((rule) => symbolIds.has(rule.symbolId))
@@ -282,6 +291,16 @@ export const FEATURE_VISIBILITY_ITEMS: readonly FeatureVisibilityItem[] = [
     previewLayerIds: [
       ...ISSPROM_ROAD_PREVIEW_LAYER_IDS,
       ...ISOM_ROAD_PREVIEW_LAYER_IDS,
+    ],
+  },
+  {
+    id: "highway",
+    source: "optbv",
+    label: optbvVisibilityLabel("highway"),
+    isomCode: 502.7,
+    previewLayerIds: [
+      ...ISOM_HIGHWAY_PREVIEW_LAYER_IDS,
+      ...ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS,
     ],
   },
   {
@@ -554,6 +573,7 @@ export function omapSymbolIdsForFeatureVisibility(
       ? [...new Set(ISOM_ROAD_WIDTHS.map((road) => road.symbolId))]
       : [symbolIdByKind["paved-area"], symbolIdByKind["road-edges"]];
   }
+  if (id === "highway") return HIGHWAY_SYMBOL_IDS[specification];
   if (id === "park") return [PARK_SYMBOL_ID[specification]];
   const ofmCategories = OFM_CATEGORIES_BY_FEATURE_ID[id];
   if (ofmCategories) {
@@ -610,8 +630,15 @@ export function optbvFeatureVisibilityId(
   properties: Record<string, unknown> | null,
   specification: MapSpecificationId
 ): FeatureVisibilityId | null {
-  if (specification === "isom" && properties?.optbv_layer === "RdCL") {
-    if (isomRoadSymbolId(properties) != null) return "road";
+  if (
+    properties?.optbv_layer === "RdCL" &&
+    isGeneralRoadCenterline(properties)
+  ) {
+    if (isHighwayRoad(properties)) return "highway";
+    if (specification === "isom" && isomRoadSymbolId(properties) != null) {
+      return "road";
+    }
+    return null;
   }
   const symbolId = symbolIdForOptbvFeature(properties, "issprom");
   if (symbolId == null) return null;
@@ -651,12 +678,21 @@ function previewLayerVisible(
   specification: MapSpecificationId
 ): boolean {
   if (!isFeatureVisible(visibility, item.id)) return false;
-  if (item.id !== "road") return true;
-  const roadLayerIds =
-    specification === "isom"
-      ? ISOM_ROAD_PREVIEW_LAYER_IDS
-      : ISSPROM_ROAD_PREVIEW_LAYER_IDS;
-  return (roadLayerIds as readonly string[]).includes(layerId);
+  if (item.id === "road") {
+    const roadLayerIds =
+      specification === "isom"
+        ? ISOM_ROAD_PREVIEW_LAYER_IDS
+        : ISSPROM_ROAD_PREVIEW_LAYER_IDS;
+    return (roadLayerIds as readonly string[]).includes(layerId);
+  }
+  if (item.id === "highway") {
+    const highwayLayerIds =
+      specification === "isom"
+        ? ISOM_HIGHWAY_PREVIEW_LAYER_IDS
+        : ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS;
+    return (highwayLayerIds as readonly string[]).includes(layerId);
+  }
+  return true;
 }
 
 export function applyFeatureVisibility(

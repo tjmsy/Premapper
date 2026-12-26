@@ -20,6 +20,7 @@ import {
   contourLineLayer,
   formLineLayer,
   indexContourLineLayer,
+  highwayPreviewLayers,
   isomRoadLayers,
   optbvFillLayers,
   optbvLineLayers,
@@ -36,6 +37,7 @@ const previewLayerIds = new Set(
     pavedAreaFillLayer(),
     roadEdgeLineLayer(),
     ...isomRoadLayers(),
+    ...highwayPreviewLayers(),
     ...optbvFillLayers(),
     ...optbvLineLayers(),
     ...ofmLandcoverPreviewLayers(),
@@ -98,6 +100,18 @@ describe("feature visibility catalog", () => {
       )
     ).toEqual(["503", "502.3", "502.4", "502.5", "502.6"]);
     expect(
+      omsSymbolsForFeatureVisibility("highway", "isom", catalogs.isom).map(
+        (symbol) => symbol.code
+      )
+    ).toEqual(["503.1", "502.7", "502.8", "502.9", "502.10"]);
+    expect(
+      omsSymbolsForFeatureVisibility(
+        "highway",
+        "issprom",
+        catalogs.issprom
+      ).map((symbol) => symbol.code)
+    ).toEqual(["503.1", "502.7", "502.8", "502.9", "502.10"]);
+    expect(
       omsSymbolsForFeatureVisibility("boulder", "isom", catalogs.isom)
     ).toEqual([{ code: "208", name: "岩石地" }]);
     expect(
@@ -127,6 +141,9 @@ describe("feature visibility catalog", () => {
     );
     expect(labels.road).toContain("RdCL 2701 ２条道路中心線 通常部");
     expect(labels.road).toContain("RdEdg 2201 道路縁 通常部 通常部");
+    expect(labels.highway).toContain("RdCL 2701 ２条道路中心線 通常部");
+    expect(labels.highway).toContain("vt_motorway=1");
+    expect(labels.highway).toContain("vt_rdctg=高速自動車国道等");
     expect(labels["uncrossable-water"]).toContain("WL 5302");
     expect(labels.railway).toContain(
       "RailCL 8201 鉄道中心線（vt_rtcode=路面・索道以外）"
@@ -166,6 +183,33 @@ describe("feature visibility catalog", () => {
         "isom"
       )
     ).toBe("road");
+    expect(
+      optbvFeatureVisibilityId(
+        {
+          optbv_layer: "RdCL",
+          vt_code: 2701,
+          vt_rnkWidth: "3m未満",
+          vt_motorway: 1,
+        },
+        "isom"
+      )
+    ).toBe("highway");
+    expect(
+      optbvFeatureVisibilityId(
+        {
+          optbv_layer: "RdCL",
+          vt_code: 2701,
+          vt_rdctg: "高速自動車国道等",
+        },
+        "issprom"
+      )
+    ).toBe("highway");
+    expect(
+      optbvFeatureVisibilityId(
+        { optbv_layer: "RdCL", vt_code: 2701, vt_rnkWidth: "5.5m-13m未満" },
+        "issprom"
+      )
+    ).toBeNull();
     expect(
       ofmLandcoverFeatureVisibilityId("landcover", { subclass: "vineyard" })
     ).toBe("orchard");
@@ -220,5 +264,35 @@ describe("feature visibility catalog", () => {
     expect(filtered.featuresByKind["paved-area"]).toBeUndefined();
     expect(filtered.featuresByKind["index-contours"]).toHaveLength(1);
     expect(filtered.totalFeatures).toBe(2);
+  });
+
+  it("keeps ISSprOM pavement when only highways are hidden", () => {
+    const line = {
+      type: "Feature" as const,
+      properties: {},
+      geometry: { type: "LineString" as const, coordinates: [] },
+    };
+    const visibility = defaultFeatureVisibility();
+    visibility.highway = false;
+    const filtered = filterBasemapFeaturesByKind(
+      {
+        "paved-area": [line],
+        "road-edges": [line],
+      },
+      visibility
+    );
+    expect(filtered.featuresByKind["paved-area"]).toHaveLength(1);
+    expect(filtered.featuresByKind["road-edges"]).toHaveLength(1);
+    expect(
+      isOptbvFeatureVisible(
+        {
+          optbv_layer: "RdCL",
+          vt_code: 2701,
+          vt_motorway: "1",
+        },
+        "issprom",
+        visibility
+      )
+    ).toBe(false);
   });
 });

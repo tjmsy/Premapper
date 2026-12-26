@@ -34,7 +34,9 @@ import {
   CONTOUR_LINE_LAYER_ID,
   FORM_LINE_LAYER_ID,
   INDEX_CONTOUR_LINE_LAYER_ID,
+  ISOM_HIGHWAY_PREVIEW_LAYER_IDS,
   ISOM_ROAD_PREVIEW_LAYER_IDS,
+  ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS,
   PAVED_AREA_FILL_LAYER_ID,
   ROAD_EDGE_LINE_LAYER_ID,
 } from "../preview-layer-ids";
@@ -61,6 +63,7 @@ export const ISSPROM_PREVIEW_COLOR = {
   tramway: "#808080",
   marsh: "#B8D4A8",
   sand: "#E8DCC8",
+  coursePurple: "#A626FF",
 } as const;
 
 export const FOOTPATH_LINE_LAYER_ID = "optbv-footpath";
@@ -215,6 +218,24 @@ export function optbvPreviewSymbolId(
 
 function vtCodeIn(codes: readonly number[]): FilterSpecification {
   return ["in", ["to-number", ["get", "vt_code"]], ["literal", [...codes]]];
+}
+
+const HIGHWAY_CATEGORY = "高速自動車国道等";
+
+function highwayRoadFilter(): FilterSpecification {
+  return [
+    "any",
+    ["==", ["to-number", ["get", "vt_motorway"]], 1],
+    ["==", ["get", "vt_rdctg"], HIGHWAY_CATEGORY],
+  ];
+}
+
+function ordinaryRoadFilter(): FilterSpecification {
+  return [
+    "all",
+    ["!=", ["to-number", ["coalesce", ["get", "vt_motorway"], 0]], 1],
+    ["!=", ["coalesce", ["get", "vt_rdctg"], ""], HIGHWAY_CATEGORY],
+  ];
 }
 
 function ruleFilter(rule: OptbvFeatureRule): FilterSpecification {
@@ -707,20 +728,29 @@ export function addIsspromBasemapLayers(map: MaplibreMap): void {
   map.addLayer(magneticNorthLineLayer());
 }
 
-export function isomRoadLayers(): LineLayerSpecification[] {
+function roadRankExpression(): ExpressionSpecification {
+  return ["coalesce", ["get", "vt_rnkwidth"], ["get", "vt_rnkWidth"], ""];
+}
+
+function roadPreviewLayers(options: {
+  ids: readonly [string, string, string];
+  overlayId?: string;
+  highway: boolean;
+  widthScale: number;
+  minzoom: number;
+}): LineLayerSpecification[] {
   const wide = ISOM_ROAD_WIDTHS.filter((entry) => entry.wide);
-  const rank: ExpressionSpecification = [
-    "coalesce",
-    ["get", "vt_rnkwidth"],
-    ["get", "vt_rnkWidth"],
-    "",
-  ];
+  const rank = roadRankExpression();
   const wideFilter: ExpressionSpecification = [
     "in",
     rank,
     ["literal", wide.map((entry) => entry.rank)],
   ];
   const roadFilter = vtCodeIn(ISOM_ROAD_CODES);
+  const highwayFilter = highwayRoadFilter();
+  const classFilter: FilterSpecification = options.highway
+    ? highwayFilter
+    : ordinaryRoadFilter();
   function layer(
     id: string,
     color: string,
@@ -730,9 +760,12 @@ export function isomRoadLayers(): LineLayerSpecification[] {
     const width = (factor: number): ExpressionSpecification => {
       const match: unknown[] = ["match", rank];
       for (const entry of wide) {
-        match.push(entry.rank, (entry.widthMm - insetMm) * factor);
+        match.push(
+          entry.rank,
+          (entry.widthMm - insetMm) * factor * options.widthScale
+        );
       }
-      match.push(0.525 * factor);
+      match.push(0.525 * factor * options.widthScale);
       return match as ExpressionSpecification;
     };
     return {
@@ -740,11 +773,12 @@ export function isomRoadLayers(): LineLayerSpecification[] {
       type: "line",
       source: OPTBV_BASEMAP_SOURCE_ID,
       "source-layer": "RdCL",
-      minzoom: 14,
+      minzoom: options.minzoom,
       filter: [
         "all",
         ["==", ["geometry-type"], "LineString"],
         roadFilter,
+        classFilter,
         isWide ? wideFilter : ["!", wideFilter],
       ] as FilterSpecification,
       layout: { visibility: "none", "line-join": "round" },
@@ -762,10 +796,75 @@ export function isomRoadLayers(): LineLayerSpecification[] {
       },
     };
   }
+  const layers = [
+    layer(options.ids[0], "#000000", true, 0),
+    layer(options.ids[1], "#E8AD80", true, 0.42),
+    layer(options.ids[2], "#000000", false, 0),
+  ];
+  if (options.overlayId) {
+    layers.push({
+      id: options.overlayId,
+      type: "line",
+      source: OPTBV_BASEMAP_SOURCE_ID,
+      "source-layer": "RdCL",
+      minzoom: options.minzoom,
+      filter: [
+        "all",
+        ["==", ["geometry-type"], "LineString"],
+        roadFilter,
+        highwayFilter,
+      ] as FilterSpecification,
+      layout: { visibility: "none", "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": ISSPROM_PREVIEW_COLOR.coursePurple,
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          14,
+          0.35 * 2 * options.widthScale,
+          18,
+          0.35 * 8 * options.widthScale,
+        ],
+      },
+    });
+  }
+  return layers;
+}
+
+export function isomRoadLayers(): LineLayerSpecification[] {
+  return roadPreviewLayers({
+    ids: ISOM_ROAD_PREVIEW_LAYER_IDS,
+    highway: false,
+    widthScale: 1,
+    minzoom: 14,
+  });
+}
+
+export function highwayPreviewLayers(): LineLayerSpecification[] {
   return [
-    layer(ISOM_ROAD_PREVIEW_LAYER_IDS[0], "#000000", true, 0),
-    layer(ISOM_ROAD_PREVIEW_LAYER_IDS[1], "#E8AD80", true, 0.42),
-    layer(ISOM_ROAD_PREVIEW_LAYER_IDS[2], "#000000", false, 0),
+    ...roadPreviewLayers({
+      ids: [
+        ISOM_HIGHWAY_PREVIEW_LAYER_IDS[0],
+        ISOM_HIGHWAY_PREVIEW_LAYER_IDS[1],
+        ISOM_HIGHWAY_PREVIEW_LAYER_IDS[2],
+      ],
+      overlayId: ISOM_HIGHWAY_PREVIEW_LAYER_IDS[3],
+      highway: true,
+      widthScale: 1,
+      minzoom: 14,
+    }),
+    ...roadPreviewLayers({
+      ids: [
+        ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS[0],
+        ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS[1],
+        ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS[2],
+      ],
+      overlayId: ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS[3],
+      highway: true,
+      widthScale: 2.5,
+      minzoom: 15,
+    }),
   ];
 }
 
@@ -777,7 +876,13 @@ export function applyBasemapSpecification(
   for (const id of ISOM_ROAD_PREVIEW_LAYER_IDS) {
     map.setLayoutProperty(id, "visibility", isom ? "visible" : "none");
   }
+  for (const id of ISOM_HIGHWAY_PREVIEW_LAYER_IDS) {
+    map.setLayoutProperty(id, "visibility", isom ? "visible" : "none");
+  }
   for (const id of [PAVED_AREA_FILL_LAYER_ID, ROAD_EDGE_LINE_LAYER_ID]) {
+    map.setLayoutProperty(id, "visibility", isom ? "none" : "visible");
+  }
+  for (const id of ISSPROM_HIGHWAY_PREVIEW_LAYER_IDS) {
     map.setLayoutProperty(id, "visibility", isom ? "none" : "visible");
   }
   map.setPaintProperty(

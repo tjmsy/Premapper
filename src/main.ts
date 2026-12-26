@@ -114,6 +114,7 @@ import {
 import {
   addIsspromBasemapLayers,
   applyBasemapSpecification,
+  highwayPreviewLayers,
   isomRoadLayers,
   CONTOUR_INSERT_BEFORE_LAYER_ID,
   CONTOUR_LINE_LAYER_ID,
@@ -494,7 +495,7 @@ map.on("load", () => {
   });
   addOfmLandcoverPreviewLayers(map, undefined, mapSpecification);
   addIsspromBasemapLayers(map);
-  for (const layer of isomRoadLayers())
+  for (const layer of [...isomRoadLayers(), ...highwayPreviewLayers()])
     map.addLayer(layer, MAGNETIC_NORTH_LINE_LAYER_ID);
 
   mapLoaded = true;
