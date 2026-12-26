@@ -224,8 +224,9 @@ function vtCodeIn(codes: readonly number[]): FilterSpecification {
 const HIGHWAY_CATEGORY = "高速自動車国道等";
 export const HIGHWAY_CROSS_IMAGE_ID = "highway-cross";
 const HIGHWAY_CROSS_IMAGE_SIZE = 64;
-/** OMAP 709 のハッチ間隔。× の大きさと繰り返し間隔に使う。 */
+/** OMAP 709 のハッチ間隔。プレビューでは視認できるよう 2 倍にする。 */
 const HIGHWAY_CROSS_SIZE_MM = { isom: 1.2, issprom: 0.8 } as const;
+const HIGHWAY_CROSS_PREVIEW_SCALE = 2;
 const HIGHWAY_CROSS_STROKE_RATIO = 0.375 / 1.2;
 
 function highwayRoadFilter(): FilterSpecification {
@@ -766,10 +767,14 @@ function highwayCrossSizePx(sizeMm: number, factor: number): number {
 function highwayCrossOverlayLayer(options: {
   id: string;
   sizeMm: number;
+  widthScale: number;
   minzoom: number;
   filter: FilterSpecification;
 }): SymbolLayerSpecification {
-  const size = (factor: number) => highwayCrossSizePx(options.sizeMm, factor);
+  const size = (factor: number) =>
+    highwayCrossSizePx(options.sizeMm, factor) *
+    options.widthScale *
+    HIGHWAY_CROSS_PREVIEW_SCALE;
   return {
     id: options.id,
     type: "symbol",
@@ -799,6 +804,8 @@ function highwayCrossOverlayLayer(options: {
         18,
         size(8),
       ],
+      // 線上配置は text-size@z18 でアイコン幅を見積もるため、既定値だと間隔が広がる。
+      "text-size": 1,
       "icon-allow-overlap": true,
       "icon-ignore-placement": true,
       "icon-rotation-alignment": "viewport",
@@ -881,6 +888,7 @@ function roadPreviewLayers(options: {
       highwayCrossOverlayLayer({
         id: options.overlayId,
         sizeMm: options.crossSizeMm,
+        widthScale: options.widthScale,
         minzoom: options.minzoom,
         filter: [
           "all",

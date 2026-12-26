@@ -279,14 +279,15 @@ describe("optbvPreviewSymbolId", () => {
     if (overlay?.type === "symbol") {
       expect(overlay.layout?.["icon-image"]).toBe("highway-cross");
       expect(overlay.layout?.["symbol-placement"]).toBe("line");
+      expect(overlay.layout?.["text-size"]).toBe(1);
       expect(overlay.layout?.["symbol-spacing"]).toEqual([
         "interpolate",
         ["linear"],
         ["zoom"],
         14,
-        2.4,
+        4.8,
         18,
-        9.6,
+        19.2,
       ]);
     }
   });
